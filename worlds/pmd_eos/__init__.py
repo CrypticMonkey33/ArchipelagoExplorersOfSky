@@ -728,30 +728,6 @@ class EOSWorld(World):
                     required_items.append(self.create_item(item_name, ItemClassification.progression))
             elif item_table[item_name].name in ["Victory", "Relic Fragment Shard"]:
                 continue
-            elif item_table[item_name].name in (non_rea_conditional_filler
-                                                + ["Progressive Recruitment"]):
-                if item_table[item_name].name == "Progressive Evolution":
-
-                    if not self.options.recruit_evo.value:
-                        conditional_count += 1
-                    if not self.options.hero_evolution.value:
-                        conditional_count += 1
-                elif item_table[item_name].name == "Progressive Recruitment":
-                    if self.options.recruit_sanity_progressive_friend_items.value == 0:
-                        continue
-
-                    if self.options.goal == 0:
-                        conditional_count += (2 - self.options.recruit.value)
-                    else:
-                        conditional_count += (4 - self.options.recruit.value)
-                    continue
-                elif item_table[item_name].name in ["Amber Tear", "Golden Mask", "Friend Bow"]:
-                    if self.options.recruit_sanity_progressive_friend_items.value == 0:
-                        conditional_count += 1
-                else:
-                    conditional_count += 1
-                # conditional_item_table.append(item_name)
-                continue
             elif "Legendary" in item_table[item_name].group:
                 continue
             elif "Instrument" in item_table[item_name].group:
@@ -853,81 +829,11 @@ class EOSWorld(World):
             - 1
             - self.excluded_locations
         )  # subtracting 1 for the event check
-        new_conditional_filler = conditional_filler_useful_items
-        non_rea_filler_amount_needed = remaining - len(new_conditional_filler)
-        conditional_filler_classifications = {}
-        for i in range(len(non_rea_conditional_filler)):
-            if i < non_rea_filler_amount_needed:
-                conditional_filler_classifications.update({non_rea_conditional_filler[i]: ItemClassification.filler})
-            else:
-                conditional_filler_classifications.update({non_rea_conditional_filler[i]: ItemClassification.useful})
-
-        # TODO: Need to fix this, it's outside of the loop that is adding all the pieces of this so the items
-        #  are getting double added
-        # Makes friend and recruit items progressive if recruitsanity is on
-        if self.options.recruit_sanity.value == 1:
-            if self.options.recruit_sanity_progressive_friend_items.value == 0:
-                if self.options.recruit.value == 0:
-                    required_items.append(self.create_item("Recruitment", ItemClassification.progression))
-                required_items.append(self.create_item("Friend Bow", ItemClassification.progression))
-                if self.options.goal == 1:
-                    required_items.append(self.create_item("Amber Tear", ItemClassification.progression))
-                    required_items.append(self.create_item("Golden Mask", ItemClassification.progression))
-            else:
-                if self.options.goal == 0:
-                    for i in range(2 - self.options.recruit.value):
-                        required_items.append(
-                            self.create_item("Progressive Recruitment", ItemClassification.progression))
-                else:
-                    for i in range(4 - self.options.recruit.value):
-                        required_items.append(
-                            self.create_item("Progressive Recruitment", ItemClassification.progression))
-        else:
-            if self.options.recruit.value == 0:
-                required_items.append(self.create_item("Recruitment", ItemClassification.useful))
-            required_items.append(self.create_item("Friend Bow",
-                                                   conditional_filler_classifications["Friend Bow"]))
-            if self.options.goal == 1:
-                required_items.append(self.create_item("Amber Tear",
-                                                       conditional_filler_classifications["Amber Tear"]))
-                required_items.append(self.create_item("Golden Mask",
-                                                       conditional_filler_classifications["Golden Mask"]))
-
-        if self.options.recruit_sanity.value and self.options.recruit_sanity_evolution.value:
-            if not self.options.recruit_evo.value:
-                required_items.append(self.create_item("Progressive Evolution", ItemClassification.progression))
-            if not self.options.hero_evolution.value:
-                required_items.append(self.create_item("Progressive Evolution", ItemClassification.progression))
-
-        else:
-            if not self.options.recruit_evo.value:
-                required_items.append(self.create_item("Progressive Evolution",
-                                                       conditional_filler_classifications["Progressive Evolution"]))
-            if not self.options.hero_evolution.value:
-                required_items.append(self.create_item("Progressive Evolution",
-                                                       conditional_filler_classifications["Progressive Evolution"]))
-
-        if self.options.recruit_sanity.value and self.options.recruit_sanity_long_location.value:
-            if self.options.recruit_sanity_progressive_friend_items.value == 0:
-                required_items.append(self.create_item("Mystery Part", ItemClassification.progression))
-                required_items.append(self.create_item("Secret Slab", ItemClassification.progression))
-                if not self.options.recruit_sensor.value:
-                    required_items.append(self.create_item("Recruitment Sensor", ItemClassification.progression))
-            else:
-                for i in range(2):
-                    required_items.append(
-                        self.create_item("Progressive Recruitment", ItemClassification.progression))
-        else:
-            required_items.append(self.create_item("Mystery Part", ItemClassification.useful))
-            required_items.append(self.create_item("Secret Slab", ItemClassification.useful))
-            if self.options.recruit_sensor.value == 0:
-                required_items.append(self.create_item("Recruitment Sensor", ItemClassification.useful))
-
-        for i in range(len(new_conditional_filler)):
+        for i in range(len(conditional_filler_useful_items)):
             if (i <= (self.excluded_tag_amount - remaining)) and (remaining < self.excluded_tag_amount):
-                required_items.append(self.create_item(new_conditional_filler[i], ItemClassification.filler))
+                required_items.append(self.create_item(conditional_filler_useful_items[i], ItemClassification.filler))
             else:
-                required_items.append(self.create_item(new_conditional_filler[i], ItemClassification.useful))
+                required_items.append(self.create_item(conditional_filler_useful_items[i], ItemClassification.useful))
 
         self.multiworld.itempool += required_items
 
