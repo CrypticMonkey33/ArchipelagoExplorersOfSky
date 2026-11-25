@@ -670,20 +670,7 @@ item_frequencies: dict[str, int] = {
     # "Hero Evolution": 1,
     # "Recruit Evolution": 1,
     "Formation Control": 1,
-    # "Bidoof\'s Wish": 1,
-    # "Igglybuff the Prodigy": 1,
-    # "In the Future of Darkness": 1,
-    # "Here Comes Team Charm!": 1,
-    # "Dojo Normal/Fly Maze": 1,
-    # "Dojo Dark/Fire Maze": 1,
-    # "Dojo Rock/Water Maze": 1,
-    # "Dojo Grass Maze": 1,
-    # "Dojo Elec/Steel Maze": 1,
-    # "Dojo Ice/Ground Maze": 1,
-    # "Dojo Fight/Psych Maze": 1,
-    # "Dojo Poison/Bug Maze": 1,
-    # "Dojo Dragon Maze": 1,
-    # "Dojo Ghost Maze": 1,
+
 }
 
 # Create a table of all the possible items in the game for AP

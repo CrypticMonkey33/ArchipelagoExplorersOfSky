@@ -698,6 +698,54 @@ class EOSWorld(World):
             required_items.append(self.create_item("Rayquaza", ItemClassification.progression))
             required_items.append(self.create_item("Kyogre", ItemClassification.progression))
             required_items.append(self.create_item("Shaymin", ItemClassification.progression))
+        updated_conditional_filler = conditional_filler_useful_items.copy()
+
+        if self.options.recruit_sanity.value:
+            if not self.options.recruit_sanity_progressive_friend_items.value:
+                required_items.append(self.create_item("Recruitment", ItemClassification.progression))
+                required_items.append(self.create_item("Friend Bow", ItemClassification.progression))
+                if self.options.goal == 1:
+                    required_items.append(self.create_item("Amber Tear", ItemClassification.progression))
+                    required_items.append(self.create_item("Golden Mask", ItemClassification.progression))
+                    if self.options.recruit_sanity_long_location.value:
+                        required_items.append(self.create_item("Mystery Part", ItemClassification.progression))
+                        required_items.append(self.create_item("Secret Slab", ItemClassification.progression))
+
+            else:
+                if self.options.goal.value == 0:
+                    for _ in range(2):
+                        required_items.append(
+                            self.create_item("Progressive Recruitment", ItemClassification.progression))
+                elif self.options.goal.value == 1 and not self.options.recruit_sanity_long_location.value:
+                    for _ in range(4):
+                        required_items.append(
+                            self.create_item("Progressive Recruitment", ItemClassification.progression))
+                else:
+                    for _ in range(6):
+                        required_items.append(
+                            self.create_item("Progressive Recruitment", ItemClassification.progression))
+            if self.options.recruit_sanity_evolution.value:
+                required_items.append(self.create_item("Progressive Evolution", ItemClassification.progression))
+                required_items.append(self.create_item("Progressive Evolution", ItemClassification.progression))
+            else:
+                updated_conditional_filler.append("Progressive Evolution")
+                updated_conditional_filler.append("Progressive Evolution")
+                conditional_count += 2
+
+        else:
+            required_items.append(self.create_item("Recruitment", ItemClassification.useful))
+            updated_conditional_filler.append("Friend Bow")
+            updated_conditional_filler.append("Progressive Evolution")
+            updated_conditional_filler.append("Progressive Evolution")
+            conditional_count += 3
+            required_items.append(self.create_item("Recruitment Sensor", ItemClassification.useful))
+
+            if self.options.goal == 1:
+                updated_conditional_filler.append("Amber Tear")
+                updated_conditional_filler.append("Golden Mask")
+                conditional_count += 2
+                required_items.append(self.create_item("Mystery Part", ItemClassification.useful))
+                required_items.append(self.create_item("Secret Slab", ItemClassification.useful))
 
         for item_name in item_table:
             # if (item_name == "Dark Crater") and (self.options.goal.value == 1):
@@ -825,15 +873,16 @@ class EOSWorld(World):
             len(eos_location_table)
             + self.extra_locations_added
             - len(required_items)
-            - conditional_count
+            # - conditional_count
             - 1
             - self.excluded_locations
         )  # subtracting 1 for the event check
-        for i in range(len(conditional_filler_useful_items)):
+        for i in range(len(updated_conditional_filler)):
             if (i <= (self.excluded_tag_amount - remaining)) and (remaining < self.excluded_tag_amount):
-                required_items.append(self.create_item(conditional_filler_useful_items[i], ItemClassification.filler))
+                required_items.append(self.create_item(updated_conditional_filler[i], ItemClassification.filler))
             else:
-                required_items.append(self.create_item(conditional_filler_useful_items[i], ItemClassification.useful))
+                required_items.append(self.create_item(updated_conditional_filler[i], ItemClassification.useful))
+            remaining -= 1
 
         self.multiworld.itempool += required_items
 
