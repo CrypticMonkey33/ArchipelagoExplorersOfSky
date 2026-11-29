@@ -88,6 +88,7 @@ class EOSWorld(World):
     slot_data_ready = threading.Event
     excluded_tag_amount: int = 0
     difficulty: float = 0
+    precollected_from_pool: list = []
 
     def get_filler_item_name(self) -> str:
         """Called when the item pool needs to be filled with additional items to match location count."""
@@ -108,31 +109,39 @@ class EOSWorld(World):
         if self.options.bag_on_start.value:
             item_name = "Bag Upgrade"
             self.multiworld.push_precollected(self.create_item(item_name))
+            self.precollected_from_pool += [item_name]
         if self.options.hero_evolution.value:
             item_name = "Progressive Evolution"
             self.multiworld.push_precollected(self.create_item(item_name))
+            self.precollected_from_pool += [item_name]
         if self.options.recruit_evo.value:
             item_name = "Progressive Evolution"
             self.multiworld.push_precollected(self.create_item(item_name))
+            self.precollected_from_pool += [item_name]
         if self.options.dojo_dungeons.value > 0:
             dojo_amount = self.options.dojo_dungeons.value
             dojo_table = item_table_by_groups["Dojo Dungeons"]
             random_open_dungeons = self.random.sample(sorted(dojo_table), k=dojo_amount)
             for item_name in random_open_dungeons:
                 self.multiworld.push_precollected(self.create_item(item_name))
+                self.precollected_from_pool += [item_name]
         if self.options.recruit.value:
             if self.options.recruit_sanity_progressive_friend_items.value == 1:
                 item_name = "Progressive Recruitment"
                 self.multiworld.push_precollected(self.create_item(item_name))
+                self.precollected_from_pool += [item_name]
             else:
                 item_name = "Recruitment"
                 self.multiworld.push_precollected(self.create_item(item_name))
+                self.precollected_from_pool += [item_name]
         if self.options.team_form.value:
             item_name = "Formation Control"
             self.multiworld.push_precollected(self.create_item(item_name))
+            self.precollected_from_pool += [item_name]
         if self.options.recruit_sensor.value:
             item_name = "Recruitment Sensor"
             self.multiworld.push_precollected(self.create_item(item_name))
+            self.precollected_from_pool += [item_name]
         if self.options.special_episode_sanity.value and not self.options.exclude_special.value:
             possible_se = [
                 "Bidoof's Wish",
@@ -145,8 +154,10 @@ class EOSWorld(World):
             self.starting_se = se_num
             item_name = possible_se[se_num]
             self.multiworld.push_precollected(self.create_item(item_name))
+            self.precollected_from_pool += [item_name]
         else:
             self.multiworld.push_precollected(self.create_item("Main Game Unlock"))
+            self.precollected_from_pool += ["Main Game Unlock"]
 
     def create_regions(self) -> None:
         menu_region = Region("Menu", self.player, self.multiworld)
@@ -639,10 +650,10 @@ class EOSWorld(World):
 
         precollected = [item.name for item in self.multiworld.precollected_items[self.player]]
 
-        precollected_from_pool = []
+        # precollected_from_pool = []
         for item, value in self.options.start_inventory_from_pool.value.items():
             for _ in range(value):
-                precollected_from_pool += [item]
+                self.precollected_from_pool += [item]
 
         precollected_added = []
         for item, value in self.options.start_inventory.value.items():
@@ -737,7 +748,7 @@ class EOSWorld(World):
 
                 freq = item_frequencies.get(item_name, 1)
                 if item_name == "Progressive Evolution":
-                    for _ in range(precollected_from_pool.count("Progressive Evolution")):
+                    for _ in range(self.precollected_from_pool.count("Progressive Evolution")):
                         try:
                             updated_conditional_filler.remove("Progressive Evolution")
                         except ValueError:
@@ -747,13 +758,13 @@ class EOSWorld(World):
                 freq = max(
                     freq
                     - precollected.count(item_name)
-                    + precollected_added.count(item_name)
-                    + precollected_from_pool.count(item_name),
+                    + precollected_added.count(item_name),
+                    # + self.precollected_from_pool.count(item_name),
                     0,
                 )
                 required_items += [self.create_item(item_name) for _ in range(freq)]
                 continue
-            elif item_name in precollected_from_pool:
+            elif item_name in self.precollected_from_pool:
                 continue
             elif item_name in ["Manaphy", "Secret Rank"]:
                 if self.options.goal == 1:

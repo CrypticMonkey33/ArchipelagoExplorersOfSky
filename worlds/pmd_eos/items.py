@@ -667,7 +667,6 @@ trap_item_table: dict[str, ItemData] = {item.name: item for item in trap_items}
 # for items that appear multiple times, defined here
 item_frequencies: dict[str, int] = {
     "Bag Upgrade": 5,
-    "Formation Control": 1,
     "Progressive Evolution": 2,
 }
 

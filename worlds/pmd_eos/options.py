@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from Options import (
     Choice,
-    DeathLink,
+    # DeathLink,
     DefaultOnToggle,
     NamedRange,
     OptionSet,
@@ -332,11 +332,17 @@ class AllowedLegendaries(OptionSet):
     default = valid_keys.copy()
 
 
+class DeathLink(Toggle):
+    """When you die, everyone who enabled death link dies. Of course, the reverse is true too.
+    If you are revived by a Reviver Seed, a deathlink is not sent"""
+    display_name = "Death Link"
+    rich_text_doc = True
+
+
 class DeathlinkType(Toggle):
     """What type of deathlink do you want?
-    Currently False is death even if you have revival seeds
-    True will die and recover from revival seeds"""
-
+    False - will kill you even if you have reviver seeds
+    True -  If you have a reviver seed, it will be used to save you from a deathlink"""
     display_name = "Deathlink Type"
 
 
