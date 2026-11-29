@@ -290,7 +290,11 @@ class EOSWorld(World):
                 # checks if evolving the pokemon will ever be reachable with current difficulty setting and goal
                 if (self.options.recruit_sanity_evolution.value == 1) and (len(pokemon_info[location.id - rea_start_id][3]) > 0):
                     for j in range(len(pokemon_info[location.id - rea_start_id][3])):
+                        if pokemon_has_location[pokemon_info[location.id - rea_start_id][3][j][3]] == 1:
+                            continue
                         for h in range(len(pokemon_info[pokemon_info[location.id - rea_start_id][3][j][3]][3])):
+                            if pokemon_has_location[pokemon_info[pokemon_info[location.id - rea_start_id][3][j][3]][3][h][3]] == 1:
+                                continue
                             if (((pokemon_info[location.id - rea_start_id][1] + 0.100) >= self.difficulty)
                                     and (pokemon_info[pokemon_info[location.id - rea_start_id][3][j][3]][3][h][1] <= 20)
                                     and not pokemon_info[pokemon_info[location.id - rea_start_id][3][j][3]][3][h][2]
