@@ -271,6 +271,10 @@ class EOSWorld(World):
                     case _:
                         self.difficulty = 0.5
 
+                if self.options.recruit_sanity_evolution == 1:
+                    if pokemon_has_location[location.id - rea_start_id] == 1:
+                        continue
+
                 # checks if a pokemon is ever reachable with current difficulty setting and goal
                 if len(pokemon_info[location.id - rea_start_id][2]) > 0:
                     if (pokemon_info[location.id - rea_start_id][1] + 0.100) >= self.difficulty and not pokemon_info[location.id - rea_start_id][4] and self.options.goal == 0:
