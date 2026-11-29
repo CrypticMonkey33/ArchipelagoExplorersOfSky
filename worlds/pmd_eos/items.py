@@ -667,10 +667,8 @@ trap_item_table: dict[str, ItemData] = {item.name: item for item in trap_items}
 # for items that appear multiple times, defined here
 item_frequencies: dict[str, int] = {
     "Bag Upgrade": 5,
-    # "Hero Evolution": 1,
-    # "Recruit Evolution": 1,
     "Formation Control": 1,
-
+    "Progressive Evolution": 2,
 }
 
 # Create a table of all the possible items in the game for AP

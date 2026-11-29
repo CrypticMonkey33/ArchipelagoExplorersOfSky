@@ -622,19 +622,12 @@ class EOSWorld(World):
         unique_trap_weights = []
         instruments = []
         item_weights = []
+        legendaries_to_add = []
+        required_rea_items = []
+        useful_rea_items = []
         conditional_count = 0
+        relics_to_add = 0
         # conditional_item_table = []
-        if self.options.goal.value == 1:
-            instruments_to_add = 0
-            if self.options.total_instruments.value < self.options.req_instruments.value:
-                instruments_to_add = self.options.req_instruments.value
-            else:
-                instruments_to_add = self.options.total_instruments.value
-
-            instrument_table = item_table_by_groups["Instrument"]
-            instruments = self.random.sample(sorted(instrument_table), instruments_to_add)
-            for item in instruments:
-                required_items.append(self.create_item(item, ItemClassification.progression_skip_balancing))
 
         precollected = [item.name for item in self.multiworld.precollected_items[self.player]]
 
@@ -648,104 +641,85 @@ class EOSWorld(World):
             for _ in range(value):
                 precollected_added += [item]
 
-        relics_to_add = 0
         if self.options.required_fragments.value > self.options.total_shards.value:
             relics_to_add = self.options.required_fragments.value
         else:
             relics_to_add = self.options.total_shards.value
 
-        for _ in range(relics_to_add):
-            required_items.append(
-                self.create_item("Relic Fragment Shard", ItemClassification.progression_skip_balancing)
-            )
+        item_frequencies.update({"Relic Fragment Shard": relics_to_add})
 
-        if self.options.goal == 1:
-            required_items.append(self.create_item("Manaphy", ItemClassification.progression))
-            required_items.append(self.create_item("Secret Rank", ItemClassification.progression))
+        #for _ in range(relics_to_add):
+            #required_items.append(
+            #    self.create_item("Relic Fragment Shard", ItemClassification.progression_skip_balancing)
+            #)
+        if self.options.goal.value == 1:
+            instruments_to_add = 0
+            if self.options.total_instruments.value < self.options.req_instruments.value:
+                instruments_to_add = self.options.req_instruments.value
+            else:
+                instruments_to_add = self.options.total_instruments.value
+
+            instrument_table = item_table_by_groups["Instrument"]
+            instruments = self.random.sample(sorted(instrument_table), instruments_to_add)
+            #for item in instruments:
+            #    required_items.append(self.create_item(item, ItemClassification.progression_skip_balancing))
 
         # Processing Legendaries. If we are in dilaga goal, nothing happens, if we are in darkrai goal check for REA.
         # REA requires legendaries to all be included and are progression items
+
         if self.options.goal.value == 1 and (
             self.options.legendaries.value > len(self.options.allowed_legendaries.value)
         ) and self.options.recruit_sanity == 0:
             for item in self.options.allowed_legendaries.value:
-                required_items.append(self.create_item(item, ItemClassification.filler))
+                # required_items.append(self.create_item(item, ItemClassification.filler))
+                legendaries_to_add.append(item)
         elif self.options.goal.value == 1 and self.options.recruit_sanity == 0:
             new_list = self.random.sample(
                 sorted(self.options.allowed_legendaries.value), self.options.legendaries.value
             )
             for item in new_list:
-                required_items.append(self.create_item(item, ItemClassification.filler))
+                # required_items.append(self.create_item(item, ItemClassification.filler))
+                legendaries_to_add.append(item)
         elif self.options.goal.value == 1 and self.options.recruit_sanity == 1:
-            required_items.append(self.create_item("Regirock", ItemClassification.progression))
-            required_items.append(self.create_item("Regice", ItemClassification.progression))
-            required_items.append(self.create_item("Registeel", ItemClassification.progression))
-            required_items.append(self.create_item("Groudon", ItemClassification.progression))
-            required_items.append(self.create_item("Uxie", ItemClassification.progression))
-            required_items.append(self.create_item("Mesprit", ItemClassification.progression))
-            required_items.append(self.create_item("Azelf", ItemClassification.progression))
-            required_items.append(self.create_item("Dialga", ItemClassification.progression))
-            required_items.append(self.create_item("Palkia", ItemClassification.progression))
-            required_items.append(self.create_item("Regigigas", ItemClassification.progression))
-            required_items.append(self.create_item("Giratina", ItemClassification.progression))
-            required_items.append(self.create_item("Celebi", ItemClassification.progression))
-            required_items.append(self.create_item("Articuno", ItemClassification.progression))
-            required_items.append(self.create_item("Heatran", ItemClassification.progression))
-            required_items.append(self.create_item("Primal Dialga", ItemClassification.progression))
-            required_items.append(self.create_item("Mew", ItemClassification.progression))
-            required_items.append(self.create_item("Phione", ItemClassification.progression))
-            required_items.append(self.create_item("Cresselia", ItemClassification.progression))
-            required_items.append(self.create_item("Rayquaza", ItemClassification.progression))
-            required_items.append(self.create_item("Kyogre", ItemClassification.progression))
-            required_items.append(self.create_item("Shaymin", ItemClassification.progression))
+            legendaries_to_add += ["Regirock", "Regice", "Registeel", "Groudon", "Uxie", "Mesprit", "Azelf", "Dialga",
+                                   "Palkia", "Regigigas", "Giratina", "Celebi", "Articuno", "Heatran", "Primal Dialga",
+                                   "Mew", "Phione", "Cresselia", "Rayquaza", "Kyogre", "Shaymin"]
         updated_conditional_filler = conditional_filler_useful_items.copy()
 
         if self.options.recruit_sanity.value:
             if not self.options.recruit_sanity_progressive_friend_items.value:
-                required_items.append(self.create_item("Recruitment", ItemClassification.progression))
-                required_items.append(self.create_item("Friend Bow", ItemClassification.progression))
+                required_rea_items.append("Recruitment")
+                required_rea_items.append("Friend Bow")
                 if self.options.goal == 1:
-                    required_items.append(self.create_item("Amber Tear", ItemClassification.progression))
-                    required_items.append(self.create_item("Golden Mask", ItemClassification.progression))
+                    required_rea_items.append("Amber Tear")
+                    required_rea_items.append("Golden Mask")
                     if self.options.recruit_sanity_long_location.value:
-                        required_items.append(self.create_item("Mystery Part", ItemClassification.progression))
-                        required_items.append(self.create_item("Secret Slab", ItemClassification.progression))
+                        required_rea_items.append("Mystery Part")
+                        required_rea_items.append("Secret Slab")
 
             else:
                 if self.options.goal.value == 0:
-                    for _ in range(2):
-                        required_items.append(
-                            self.create_item("Progressive Recruitment", ItemClassification.progression))
+                    item_frequencies.update({"Progressive Recruitment": 2})
                 elif self.options.goal.value == 1 and not self.options.recruit_sanity_long_location.value:
-                    for _ in range(4):
-                        required_items.append(
-                            self.create_item("Progressive Recruitment", ItemClassification.progression))
+                    item_frequencies.update({"Progressive Recruitment": 4})
                 else:
-                    for _ in range(6):
-                        required_items.append(
-                            self.create_item("Progressive Recruitment", ItemClassification.progression))
-            if self.options.recruit_sanity_evolution.value:
-                required_items.append(self.create_item("Progressive Evolution", ItemClassification.progression))
-                required_items.append(self.create_item("Progressive Evolution", ItemClassification.progression))
-            else:
+                    item_frequencies.update({"Progressive Recruitment": 6})
+            if not self.options.recruit_sanity_evolution.value:
                 updated_conditional_filler.append("Progressive Evolution")
                 updated_conditional_filler.append("Progressive Evolution")
-                conditional_count += 2
 
         else:
-            required_items.append(self.create_item("Recruitment", ItemClassification.useful))
+            useful_rea_items.append("Recruitment")
             updated_conditional_filler.append("Friend Bow")
             updated_conditional_filler.append("Progressive Evolution")
             updated_conditional_filler.append("Progressive Evolution")
-            conditional_count += 3
-            required_items.append(self.create_item("Recruitment Sensor", ItemClassification.useful))
+            useful_rea_items.append("Recruitment Sensor")
 
             if self.options.goal == 1:
                 updated_conditional_filler.append("Amber Tear")
                 updated_conditional_filler.append("Golden Mask")
-                conditional_count += 2
-                required_items.append(self.create_item("Mystery Part", ItemClassification.useful))
-                required_items.append(self.create_item("Secret Slab", ItemClassification.useful))
+                useful_rea_items.append("Mystery Part")
+                useful_rea_items.append("Secret Slab")
 
         for item_name in item_table:
             # if (item_name == "Dark Crater") and (self.options.goal.value == 1):
@@ -754,6 +728,13 @@ class EOSWorld(World):
                 freq = 0
 
                 freq = item_frequencies.get(item_name, 1)
+                if item_name == "Progressive Evolution":
+                    for _ in range(precollected_from_pool.count("Progressive Evolution")):
+                        try:
+                            updated_conditional_filler.remove("Progressive Evolution")
+                        except ValueError:
+                            break
+                    continue
 
                 freq = max(
                     freq
@@ -763,27 +744,59 @@ class EOSWorld(World):
                     0,
                 )
                 required_items += [self.create_item(item_name) for _ in range(freq)]
+                continue
+            elif item_name in precollected_from_pool:
+                continue
+            elif item_name in ["Manaphy", "Secret Rank"]:
+                if self.options.goal == 1:
+                    required_items.append(self.create_item(item_name, ItemClassification.progression))
+                continue
             elif "Special Dungeons" in item_table[item_name].group:
                 if self.options.exclude_special.value:
                     continue
                 else:
                     classification = ItemClassification.progression
                     required_items.append(self.create_item(item_name, classification))
+                    continue
             elif item_table[item_name].name == "Main Game Unlock":
                 if not self.options.special_episode_sanity.value or self.options.exclude_special.value:
                     continue
                 else:
                     required_items.append(self.create_item(item_name, ItemClassification.progression))
-            elif item_table[item_name].name in ["Victory", "Relic Fragment Shard"]:
+                    continue
+            elif item_table[item_name].name in ["Victory"]:
                 continue
             elif "Legendary" in item_table[item_name].group:
-                continue
+                if item_name in legendaries_to_add:
+                    if self.options.goal.value == 1 and self.options.recruit_sanity == 1:
+                        required_items.append(self.create_item(item_name, ItemClassification.progression))
+                        continue
+                    elif self.options.goal.value == 1:
+                        required_items.append(self.create_item(item_name, ItemClassification.filler))
+                        continue
+                    else:
+                        continue
+
             elif "Instrument" in item_table[item_name].group:
+                if item_name in instruments:
+                    required_items.append(self.create_item(item_name, ItemClassification.progression_skip_balancing))
                 continue
-            elif "Rank" in item_table[item_name].group:
-                continue
+            # TODO: Extraneous code for now, if it's not necessary remove it. Was specifically for Secret Rank.
+            # elif "Rank" in item_table[item_name].group:
+                # continue
             elif "Recruit" in item_table[item_name].group:
-                continue
+                if item_name in required_rea_items:
+                    required_items.append(self.create_item(item_name, ItemClassification.progression))
+                    continue
+                elif item_name in useful_rea_items:
+                    required_items.append(self.create_item(item_name, ItemClassification.useful))
+                    continue
+                elif item_name in updated_conditional_filler:
+                    # if it's in the updated conditional filler, it will get dealt with later
+                    continue
+                else:
+                    # if it's not in one of those tables I don't think it's one we wanted added into the game
+                    continue
             elif item_table[item_name].name in conditional_filler_useful_items:
                 conditional_count += 1
                 # conditional_item_table.append(item_name)
@@ -793,8 +806,10 @@ class EOSWorld(World):
                     continue
                 if "Exclusive" in item_table[item_name].group:
                     exclusive_filler_pool.append(self.create_item(item_name, ItemClassification.filler))
+                    continue
                 else:
                     filler_items_pool.append(self.create_item(item_name, ItemClassification.filler))
+                    continue
 
             elif item_table[item_name].classification == ItemClassification.trap:
                 if "Late" in item_table[item_name].group and self.options.goal.value == 0:
@@ -802,9 +817,11 @@ class EOSWorld(World):
                 elif "Unique" in item_table[item_name].group:
                     unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
                     unique_trap_weights.append(item_table[item_name].start_number)
+                    continue
                 else:
                     non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
                     non_unique_trap_weights.append(item_table[item_name].start_number)
+                    continue
 
             elif item_table[item_name].classification == ItemClassification.progression:
                 classification = ItemClassification.progression
@@ -865,9 +882,11 @@ class EOSWorld(World):
                             continue
 
                 required_items.append(self.create_item(item_name, classification))
+                continue
 
             else:
                 required_items.append(self.create_item(item_name, ItemClassification.useful))
+                continue
 
         remaining = (
             len(eos_location_table)
