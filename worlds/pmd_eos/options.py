@@ -340,7 +340,7 @@ class DeathLink(Toggle):
 
 
 class DeathlinkType(Toggle):
-    """What type of deathlink do you want?
+    """What type of deathlink do you want? (This only applies to incoming deaths)
     False - will kill you even if you have reviver seeds
     True -  If you have a reviver seed, it will be used to save you from a deathlink"""
     display_name = "Deathlink Type"
