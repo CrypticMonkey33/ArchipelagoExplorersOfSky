@@ -611,14 +611,7 @@ class EoSClient(BizHawkClient):
                     await asyncio.sleep(0.1)
 
                 elif item_data.name == "Main Game Unlock":
-                    # if (main_game_unlocked & 1) == 0:
-                    #    main_game_unlocked = main_game_unlocked | 0x1
-                    #   await bizhawk.write(
-                    #       ctx.bizhawk_ctx,
-                    #       [
-                    #           (main_game_unlocked_offset, int.to_bytes(main_game_unlocked),
-                    #            self.ram_mem_domain)],
-                    #   )
+                    # Main Game unlock trigger happens earlier in the code
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
 
                 elif (
@@ -763,6 +756,39 @@ class EoSClient(BizHawkClient):
                                 (performance_progress_offset + 0x2, int.to_bytes(write_byte2), self.ram_mem_domain),
                             ],
                         )
+
+                    elif item_data.name == "Mission Reward Eggs":
+                        if ((performance_progress_bitfield[3] >> 6) & 1) == 0:
+                            write_byte = performance_progress_bitfield[3] | (0x1 << 6)
+                            performance_progress_bitfield[3] = write_byte
+                            await bizhawk.write(
+                                ctx.bizhawk_ctx,
+                                [
+                                    (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                ],
+                            )
+                        else:
+                            await self.add_money(
+                                ctx, 500, player_gold_amount, bank_gold_amount, player_gold_offset, bank_gold_offset
+                            )
+                            self.logger.info("But you already own one so instead you get 500 Poké")
+
+                    elif item_data.name == "Mission Reward Exclusive Items":
+                        if ((performance_progress_bitfield[3] >> 7) & 1) == 0:
+                            write_byte = performance_progress_bitfield[3] | (0x1 << 7)
+                            performance_progress_bitfield[3] = write_byte
+                            await bizhawk.write(
+                                ctx.bizhawk_ctx,
+                                [
+                                    (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                ],
+                            )
+                        else:
+                            await self.add_money(
+                                ctx, 500, player_gold_amount, bank_gold_amount, player_gold_offset, bank_gold_offset
+                            )
+                            self.logger.info("But you already own one so instead you get 500 Poké")
+
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
                 elif "Recruit" in item_data.group:
                     # TODO: Remove this code if it is no longer necessary
