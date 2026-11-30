@@ -1,6 +1,7 @@
-from typing import NamedTuple
+from typing import NamedTuple, TYPE_CHECKING, Dict, Set
 
 from BaseClasses import Item, ItemClassification
+if TYPE_CHECKING: from .__init__ import EOSWorld
 
 
 # Specific ItemData for this game, based off of the Archipelago ItemData class
@@ -23,7 +24,7 @@ class EOSItem(Item):
 
 # Make a dictionary that separates the item table based on the different groups for being able to search for all items
 # under a specific group
-def get_item_table_by_groups() -> dict[str, set[str]]:
+def get_item_table_by_groups(item_table) -> dict[str, set[str]]:
     # groups: Set[str] = set()
     new_dict: dict[str, set[str]] = {}
     for item_name, item_data in item_table.items():
@@ -416,151 +417,353 @@ eos_item_table = [
 ]
 
 filler_items = [
-    # Item boxes as "loot boxes" as defined in a later section what they contain
-    ItemData("Heavy Box", 301, ItemClassification.filler, 10, ["Item", "Box"], 0x171),
-    ItemData("Shiny Box", 302, ItemClassification.filler, 10, ["Item", "Box"], 0x174),
-    ItemData("Nifty Box", 303, ItemClassification.filler, 10, ["Item", "Box"], 0x177),
-    # ItemData("Dainty Box", 304, ItemClassification.filler, 10, ["Item", "Box"], 0x17A),
-    # ItemData("Glittery Box", 305, ItemClassification.filler, 10, ["Item", "Box"], 0x17D),
-    ItemData("Pretty Box", 306, ItemClassification.filler, 10, ["Item", "Box"], 0x180),
-    # ItemData("Deluxe Box", 307, ItemClassification.filler, 10, ["Item", "Box"], 0x183),
-    ItemData("Light Box", 308, ItemClassification.filler, 10, ["Item", "Box"], 0x186),
-    ItemData("Cute Box", 309, ItemClassification.filler, 10, ["Item", "Box"], 0x189),
-    # ItemData("Hard Box", 310, ItemClassification.filler, 10, ["Item", "Box"], 0x18C),
-    # ItemData("Sinister Box", 311, ItemClassification.filler, 10, ["Item", "Box"], 0x18F),
-    ItemData("Link Box", 312, ItemClassification.filler, 10, ["Item", "Single"], 0x16A),
-    ItemData("Sky Gift", 313, ItemClassification.filler, 10, ["Item", "Single"], 0xB4),
-    # MONEY
-    ItemData("Poké x100", 560, ItemClassification.filler, 20, ["Money"], 100),
-    ItemData("Poké x500", 561, ItemClassification.filler, 20, ["Money"], 500),
+    # Useful food that are usually always brought
+    ItemData("Oran Berry", 412, ItemClassification.filler, 50, ["Item", "Single", "Useful food"], 0x46),
+    ItemData("Apple", 414, ItemClassification.filler, 50, ["Item", "Single", "Useful food"], 0x6D),
+    ItemData("Big Apple", 721, ItemClassification.filler, 30, ["Item", "Single", "Useful food"], 0x6E),
+    ItemData("Huge Apple", 722, ItemClassification.filler, 20, ["Item", "Single", "Useful food"], 0x70),
+    ItemData("Golden Apple", 723, ItemClassification.filler, 10, ["Item", "Single", "Useful food"], 0x73),
+    ItemData("Max Elixir", 484, ItemClassification.filler, 30, ["Item", "Single", "Useful food"], 0x63),
+    ItemData("Sitrus Berry", 701, ItemClassification.filler, 10, ["Item", "Single", "Useful food"], 0x47),
+    # Filler food usually not great but could work in specific situations
+    ItemData("Gabite Scale", 485, ItemClassification.filler, 30, ["Item", "Single", "Filler food"], 0x5C),
+    ItemData("Rawst Berry", 706, ItemClassification.filler, 35, ["Item", "Single", "Filler food"], 0x4E),
+    ItemData("Pecha Berry", 708, ItemClassification.filler, 35, ["Item", "Single", "Filler food"], 0x51),
+    ItemData("Cheri Berry", 709, ItemClassification.filler, 35, ["Item", "Single", "Filler food"], 0x52),
+    ItemData("Chesto Berry", 715, ItemClassification.filler, 35, ["Item", "Single", "Filler food"], 0x5A),
+    ItemData("Grimy Food", 855, ItemClassification.filler, 30, ["Item", "Single", "Filler food"], 0x6F),
+    # Vitamins and gummies that boost pokemon stats in some way
+    ItemData("Ginseng", 394, ItemClassification.filler, 3, ["Item", "Single", "Vitamis and gummies"], 0x58),
+    ItemData("Protein", 480, ItemClassification.filler, 5, ["Item", "Single", "Vitamis and gummies"], 0x64),
+    ItemData("Calcium", 481, ItemClassification.filler, 5, ["Item", "Single", "Vitamis and gummies"], 0x65),
+    ItemData("Iron", 482, ItemClassification.filler, 5, ["Item", "Single", "Vitamis and gummies"], 0x66),
+    ItemData("Zinc", 486, ItemClassification.filler, 5, ["Item", "Single", "Vitamis and gummies"], 0x6C),
+    ItemData("Nectar", 483, ItemClassification.filler, 4, ["Item", "Single", "Vitamis and gummies"], 0x67),
+    ItemData("White Gummi", 724, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x77),
+    ItemData("Red Gummi", 725, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x78),
+    ItemData("Blue Gummi", 726, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x79),
+    ItemData("Grass Gummi", 727, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x7A),
+    ItemData("Yellow Gummi", 728, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x7B),
+    ItemData("Clear Gummi", 729, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x7C),
+    ItemData("Orange Gummi", 730, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x7D),
+    ItemData("Pink Gummi", 731, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x7E),
+    ItemData("Brown Gummi", 732, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x7F),
+    ItemData("Sky Gummi", 733, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x80),
+    ItemData("Gold Gummi", 734, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x81),
+    ItemData("Green Gummi", 735, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x82),
+    ItemData("Gray Gummi", 736, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x83),
+    ItemData("Purple Gummi", 737, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x84),
+    ItemData("Royal Gummi", 738, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x85),
+    ItemData("Black Gummi", 739, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x86),
+    ItemData("Silver Gummi", 740, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x87),
+    ItemData("Wonder Gummi", 741, ItemClassification.filler, 3, ["Item", "Single", "Vitamis and gummies"], 0x88),
+    ItemData("Reviver Seed", 411, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x49),
+    # Seeds that can pretty commly be useful
+    ItemData("Heal Seed", 413, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x45),
+    ItemData("Golden Seed", 393, ItemClassification.filler, 5, ["Item", "Single", "Useful seeds"], 0x5D),
+    ItemData("X-Eye Seed", 704, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x4C),
+    ItemData("Life Seed", 705, ItemClassification.filler, 15, ["Item", "Single", "Useful seeds"], 0x4D),
+    ItemData("Quick Seed", 707, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x50),
+    ItemData("Totter Seed", 710, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x53),
+    ItemData("Sleep Seed", 711, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x54),
+    ItemData("Warp Seed", 712, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x56),
+    ItemData("Joy Seed", 714, ItemClassification.filler, 10, ["Item", "Single", "Useful seeds"], 0x59),
+    ItemData("Stun Seed", 716, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x5B),
+    ItemData("Pure Seed", 718, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x5F),
+    # Seeds that are usually not great
+    ItemData("Eyedrop Seed", 702, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x48),
+    ItemData("Blinker Seed", 703, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x4A),
+    ItemData("Blast Seed", 713, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x57),
+    ItemData("Vile Seed", 717, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x5E),
+    ItemData("Violent Seed", 719, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x60),
+    ItemData("Vanish Seed", 720, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x61),
+    ItemData("Doom Seed", 849, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x4B),
+    ItemData("Hunger Seed", 850, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x4F),
+    # Orbs that are usually useful
+    ItemData("Quick Orb", 759, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x13D),
+    ItemData("Luminous Orb", 760, ItemClassification.filler, 10, ["Item", "Single", "Useful orbs"], 0x13E),
+    ItemData("Petrify Orb", 761, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x13F),
+    ItemData("Trawl Orb", 764, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x142),
+    ItemData("Cleanse Orb", 765, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x143),
+    ItemData("Slumber Orb", 767, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x146),
+    ItemData("Totter Orb", 768, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x147),
+    ItemData("Escape Orb", 771, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x14A),
+    ItemData("Spurn Orb", 791, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x162),
+    ItemData("Foe-Hold Orb", 792, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x163),
+    ItemData("All-Mach Orb", 793, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x164),
+    ItemData("Foe-Fear Orb", 794, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x165),
+    ItemData("Foe-Seal Orb", 796, ItemClassification.filler, 15, ["Item", "Single", "Useful orbs"], 0x167),
+    ItemData("Stairs Orb", 788, ItemClassification.filler, 10, ["Item", "Single", "Useful orbs"], 0x15E),
+    # Orbs that are too nieche to see regular use
+    ItemData("Hail Orb", 743, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x12D),
+    ItemData("Sunny Orb", 744, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x12E),
+    ItemData("Rainy Orb", 745, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x12F),
+    ItemData("Evasion Orb", 746, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x130),
+    ItemData("Sandy Orb", 747, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x131),
+    ItemData("Rocky Orb", 748, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x132),
+    ItemData("Snatch Orb", 749, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x133),
+    ItemData("See-Trap Orb", 750, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x134),
+    ItemData("Mug Orb", 751, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x135),
+    ItemData("Rebound Orb", 752, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x136),
+    ItemData("Lob Orb", 753, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x137),
+    ItemData("Switcher Orb", 754, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x138),
+    ItemData("Blowback Orb", 755, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x139),
+    ItemData("Warp Orb", 756, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x13A),
+    ItemData("Transfer Orb", 757, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x13B),
+    ItemData("Slow Orb", 758, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x13C),
+    ItemData("Stayaway Orb", 762, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x140),
+    ItemData("Pounce Orb", 763, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x141),
+    ItemData("Decoy Orb", 766, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x145),
+    ItemData("Two-Edge Orb", 769, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x148),
+    ItemData("Silence Orb", 770, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x149),
+    ItemData("Scanner Orb", 772, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x14B),
+    ItemData("Radar Orb", 773, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x14C),
+    ItemData("Drought Orb", 774, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x14D),
+    ItemData("Trapbust Orb", 775, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x14E),
+    ItemData("Rollcall Orb", 776, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x14F),
+    ItemData("Invisify Orb", 777, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x150),
+    ItemData("One-Shot Orb", 778, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x151),
+    ItemData("Identify Orb", 779, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x152),
+    ItemData("Shocker Orb", 780, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x154),
+    ItemData("Sizebust Orb", 781, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x155),
+    ItemData("One-Room Orb", 782, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x156),
+    ItemData("Fill-In Orb", 783, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x157),
+    ItemData("Trapper Orb", 784, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x158),
+    ItemData("Itemizer Orb", 785, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x15A),
+    ItemData("Hurl Orb", 786, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x15B),
+    ItemData("Mobile Orb", 787, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x15C),
+    ItemData("Longtoss Orb", 789, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x15F),
+    ItemData("Pierce Orb", 790, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x160),
+    ItemData("All-Hit Orb", 795, ItemClassification.filler, 5, ["Item", "Single", "Filler orbs"], 0x166),
+    # TMs that are very likely to be useful if they are able to be taught
+    ItemData("Dragon Claw", 893 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xBD),
+    ItemData("Water Pulse", 894 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xBE),
+    ItemData("Bullet Seed", 899 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xC4),
+    ItemData("Hidden Power", 900 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xC5),
+    ItemData("Ice Beam", 902 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xC8),
+    ItemData("Blizzard", 903 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xC9),
+    ItemData("Giga Drain", 907 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xCE),
+    ItemData("Frustration", 909 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD0),
+    ItemData("Thunderbolt", 912 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD3),
+    ItemData("Thunder", 913 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD4),
+    ItemData("Return", 915 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD6),
+    ItemData("Dig", 916 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD7),
+    ItemData("Psychic", 917 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD8),
+    ItemData("Shadow Ball", 918 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD9),
+    ItemData("Brick Break", 919 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xDA),
+    ItemData("Shock Wave", 921 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xDD),
+    ItemData("Flamethrower", 922 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xDE),
+    ItemData("Sludge Bomb", 923 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xDF),
+    ItemData("Fire Blast", 924 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xE1),
+    ItemData("Aerial Ace", 925 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xE3),
+    ItemData("Facade", 927 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xE5),
+    ItemData("Secret Power", 928 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xE6),
+    ItemData("Steel Wing", 932 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xEA),
+    ItemData("Focus Blast", 936 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xEF),
+    ItemData("Energy Ball", 937 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xF0),
+    ItemData("Brine", 939 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xF2),
+    ItemData("Charge Beam", 941 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xF4),
+    ItemData("Dragon Pulse", 943 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xF6),
+    ItemData("Drain Punch", 944 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xF7),
+    ItemData("Silver Wind", 946 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xF9),
+    ItemData("Shadow Claw", 949 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xFC),
+    ItemData("Wide Slash", 954 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x101),
+    ItemData("Dive", 956 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x105),
+    ItemData("Stone Edge", 958 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x107),
+    ItemData("Avalanche", 959 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x108),
+    ItemData("Dark Pulse", 966 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x10F),
+    ItemData("Rock Slide", 967 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x110),
+    ItemData("X-Scissor", 968 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x111),
+    ItemData("Poison Jab", 971 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x114),
+    ItemData("Grass Knot", 973 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x116),
+    ItemData("Pluck", 975 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x118),
+    ItemData("U-turn", 976 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x119),
+    ItemData("Flash Cannon", 978 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x11B),
+    ItemData("Cut", 980 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x11D),
+    ItemData("Fly", 981 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x11E),
+    ItemData("Surf", 982 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x11F),
+    ItemData("Strength", 983 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x120),
+    ItemData("Earthquake", 914 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD5),
+    ItemData("Waterfall", 986 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x123),
+    ItemData("Rock Climb", 987 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0x124),
+    ItemData("Iron Tail", 911 , ItemClassification.filler, 4, ["Item", "Single", "Useful TMs"], 0xD2),
+    # TMs that are usually not great
+    ItemData("Rock Smash", 985 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x122),
+    ItemData("Overheat", 934 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xED),
+    ItemData("Gyro Ball", 961 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x10A),
+    ItemData("Focus Punch", 992 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xBC),
+    ItemData("Calm Mind", 895 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xBF),
+    ItemData("Roar", 896 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xC0),
+    ItemData("Toxic", 897 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xC1),
+    ItemData("Bulk Up", 898 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xC3),
+    ItemData("Taunt", 901 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xC7),
+    ItemData("Light Screen", 905 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xCB),
+    ItemData("Protect", 906 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xCC),
+    ItemData("Safeguard", 908 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xCF),
+    ItemData("Reflect", 920 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xDC),
+    ItemData("Torment", 926 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xE4),
+    ItemData("Rest", 929 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xE7),
+    ItemData("Attract", 930 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xE8),
+    ItemData("Thief", 931 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xE9),
+    ItemData("Skill Swap", 933 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xEB),
+    ItemData("Roost", 935 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xEE),
+    ItemData("Fling", 940 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xF3),
+    ItemData("Defog", 984 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x121),
+    ItemData("Trick Room", 979 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x11C),
+    ItemData("Substitute", 977 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x11A),
+    ItemData("Dream Eater", 972 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x115),
+    ItemData("Swagger", 974 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x117),
+    ItemData("Sleep Talk", 969 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x112),
+    ItemData("Natural Gift", 970 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x113),
+    ItemData("Swords Dance", 962 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x10B),
+    ItemData("Stealth Rock", 963 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x10C),
+    ItemData("Psych Up", 964 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x10D),
+    ItemData("Captivate", 965 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x10E),
+    ItemData("Vacuum-Cut", 955 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x104),
+    ItemData("Thunder Wave", 960 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x109),
+    ItemData("Rock Polish", 953 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x100),
+    ItemData("Flash", 957 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0x106),
+    ItemData("Endure", 942 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xF5),
+    ItemData("False Swipe", 938 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xF1),
+    ItemData("Hyper Beam", 904 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xCA),
+    ItemData("SolarBeam", 910 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xD1),
+    ItemData("Will-O-Wisp", 945 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xF8),
+    ItemData("Embargo", 947 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xFA),
+    ItemData("Explosion", 948 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xFB),
+    ItemData("Payback", 950 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xFD),
+    ItemData("Recycle", 951 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xFE),
+    ItemData("Giga Impact", 952 , ItemClassification.filler, 4, ["Item", "Single", "Filler TMs"], 0xFF),
+    # Lookalike items that try to fool the player
+    ItemData("No-Slip Cap", 806, ItemClassification.filler, 10, ["Item", "Single", "Lookalike"], 0xD),
+    ItemData("Y-Ray Specs", 807, ItemClassification.filler, 10, ["Item", "Single", "Lookalike"], 0xE),
+    ItemData("Gaggle Specs", 808, ItemClassification.filler, 10, ["Item", "Single", "Lookalike"], 0xF),
+    ItemData("Dropeye Seed", 851, ItemClassification.filler, 20, ["Item", "Single", "Lookalike"], 0x68),
+    ItemData("Reviser Seed", 852, ItemClassification.filler, 20, ["Item", "Single", "Lookalike"], 0x69),
+    ItemData("Slip Seed", 853, ItemClassification.filler, 20, ["Item", "Single", "Lookalike"], 0x6A),
+    ItemData("Via Seed", 854, ItemClassification.filler, 20, ["Item", "Single", "Lookalike"], 0x6B),
+    ItemData("Mix Elixir", 856, ItemClassification.filler, 20, ["Item", "Single", "Lookalike"], 0x74),
+    ItemData("Oren Berry", 857, ItemClassification.filler, 20, ["Item", "Single", "Lookalike"], 0x75),
+    ItemData("Dough Seed", 858, ItemClassification.filler, 20, ["Item", "Single", "Lookalike"], 0x76),
+    ItemData("Gravelyrock", 859, ItemClassification.filler, 10, ["Item", "Single", "Lookalike"], 0x89),
+    ItemData("Gone Pebble", 887, ItemClassification.filler, 10, ["Item", "Single", "Lookalike"], 0xA7),
+    ItemData("Wander Gummi", 888, ItemClassification.filler, 10, ["Item", "Single", "Lookalike"], 0xA8),
+    # Held items that are useful commonly
+    ItemData("Mobile Scarf", 809, ItemClassification.filler, 10, ["Item", "Single", "Useful held items"], 0x10),
+    ItemData("X-Ray Specs", 817, ItemClassification.filler, 10, ["Item", "Single", "Useful held items"], 0x18),
+    ItemData("Power Band", 819, ItemClassification.filler, 40, ["Item", "Single", "Useful held items"], 0x1A),
+    ItemData("Warp Scarf", 822, ItemClassification.filler, 10, ["Item", "Single", "Useful held items"], 0x1D),
+    ItemData("Special Band", 831, ItemClassification.filler, 40, ["Item", "Single", "Useful held items"], 0x28),
+    ItemData("Pass Scarf", 841, ItemClassification.filler, 10, ["Item", "Single", "Useful held items"], 0x33),
+    ItemData("Weather Band", 842, ItemClassification.filler, 30, ["Item", "Single", "Useful held items"], 0x34),
+    ItemData("Miracle Chest", 846, ItemClassification.filler, 20, ["Item", "Single", "Useful held items"], 0x42),
+    ItemData("Wonder Chest", 847, ItemClassification.filler, 10, ["Item", "Single", "Useful held items"], 0x43),
+    ItemData("IQ Booster", 848, ItemClassification.filler, 20, ["Item", "Single", "Useful held items"], 0x44),
+    # Held Items that are not usually useful
+    ItemData("Heal Ribbon", 810, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x11),
+    ItemData("Twist Band", 811, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x12),
+    ItemData("Scope Lens", 812, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x13),
+    ItemData("Patsy Band", 813, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x14),
+    ItemData("No-Stick Cap", 814, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x15),
+    ItemData("Pierce Band", 815, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x16),
+    ItemData("Joy Ribbon", 816, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x17),
+    ItemData("Persim Band", 818, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x19),
+    ItemData("Pecha Scarf", 820, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x1B),
+    ItemData("Insomniscope", 821, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x1C),
+    ItemData("Tight Belt", 823, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x1E),
+    ItemData("Sneak Scarf", 824, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x1F),
+    ItemData("Goggle Specs", 825, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x21),
+    ItemData("Diet Ribbon", 826, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x22),
+    ItemData("Trap Scarf", 827, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x23),
+    ItemData("Racket Band", 828, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x24),
+    ItemData("Def. Scarf", 829, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x25),
+    ItemData("Stamina Band", 830, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x26),
+    ItemData("Zinc Band", 832, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x29),
+    ItemData("Detect Band", 833, ItemClassification.filler, 8, ["Item", "Single", "Filler held items"], 0x2A),
+    ItemData("Dodge Scarf", 834, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x2C),
+    ItemData("Bounce Band", 835, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x2D),
+    ItemData("Curve Band", 836, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x2E),
+    ItemData("Whiff Specs", 837, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x2F),
+    ItemData("No-Aim Scope", 838, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x30),
+    ItemData("Lockon Specs", 839, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x31),
+    ItemData("Munch Belt", 840, ItemClassification.filler, 7, ["Item", "Single", "Filler held items"], 0x32),
+    # Evolution items that can evolve pokemon
+    ItemData("Beauty Scarf", 843, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x36),
+    ItemData("Sun Ribbon", 844, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x37),
+    ItemData("Lunar Ribbon", 845, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x38),
+    ItemData("Upgrade", 860, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x8B),
+    ItemData("King's Rock", 861, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x8C),
+    ItemData("Thunderstone", 862, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0x8D),
+    ItemData("Deepseascale", 863, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x8E),
+    ItemData("Deepseatooth", 864, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x8F),
+    ItemData("Sun Stone", 865, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0x90),
+    ItemData("Moon Stone", 866, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0x91),
+    ItemData("Fire Stone", 867, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0x92),
+    ItemData("Water Stone", 868, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0x93),
+    ItemData("Metal Coat", 869, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x94),
+    ItemData("Leaf Stone", 870, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0x95),
+    ItemData("Dragon Scale", 871, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x96),
+    ItemData("Link Cable", 872, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0x97),
+    ItemData("Dubious Disc", 873, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x98),
+    ItemData("Protector", 874, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x99),
+    ItemData("Reaper Cloth", 875, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x9A),
+    ItemData("Razor Fang", 876, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x9B),
+    ItemData("Razor Claw", 877, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x9C),
+    ItemData("Electirizer", 878, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x9D),
+    ItemData("Magmarizer", 879, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x9E),
+    ItemData("Oval Stone", 880, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0x9F),
+    ItemData("Dawn Stone", 881, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0xA0),
+    ItemData("Shiny Stone", 882, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0xA1),
+    ItemData("Dusk Stone", 883, ItemClassification.filler, 10, ["Item", "Single", "Evolution items"], 0xA2),
+    ItemData("Coronet Rock", 884, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0xA3),
+    ItemData("Mossy Rock", 885, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0xA4),
+    ItemData("Frozen Rock", 886, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0xA5),
+    ItemData("Stick", 797, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x1),
+    ItemData("Iron Thorn", 798, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x2),
+    ItemData("Silver Thorn", 799, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x3),
+    ItemData("Gold Fang", 800, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x4),
+    ItemData("Cacnea Spike", 801, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x5),
+    ItemData("Corsola Twig", 802, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x6),
+    ItemData("Gravelerrock", 803, ItemClassification.filler, 30, ["Item", "Multi", "Throw items"], 0x7),
+    ItemData("Geo Pebble", 804, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x8),
+    ItemData("Gold Thorn", 805, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x9),
+    ItemData("Rare Fossil", 410, ItemClassification.filler, 10, ["Item", "Multi", "Throw items"], 0xA),
+    ItemData("Poké x100", 560, ItemClassification.filler, 40, ["Money"], 100),
+    ItemData("Poké x500", 561, ItemClassification.filler, 30, ["Money"], 500),
     ItemData("Poké x1000", 562, ItemClassification.filler, 20, ["Money"], 1000),
-    ItemData("Poké x5000", 563, ItemClassification.filler, 5, ["Money"], 5000),
-    ItemData("Poké x200", 564, ItemClassification.filler, 20, ["Money"], 200),
-    ItemData("Poké x1", 565, ItemClassification.filler, 50, ["Money"], 1),
-    # Time to be a little nice to the players by incrementing recycle shop
-    ItemData("Recycle Count +1", 571, ItemClassification.filler, 10, ["Recycles"], 1),
-    ItemData("Recycle Count +5", 572, ItemClassification.filler, 10, ["Recycles"], 5),
-    ItemData("Recycle Count +10", 573, ItemClassification.filler, 10, ["Recycles"], 10),
-    ItemData("Recycle Count +20", 574, ItemClassification.filler, 10, ["Recycles"], 20),
-    # General filler stuff that mostly is just flavor from the main game
-    ItemData("Secret of the Waterfall", 405, ItemClassification.filler, 2, ["Generic"], 0x0),
-    ItemData("Mystery of the Quicksand", 299, ItemClassification.filler, 2, ["Generic"], 0x0),
-    ItemData("Chatot Repellent", 406, ItemClassification.filler, 2, ["Generic"], 0x0),
-    ItemData("Sky Jukebox", 407, ItemClassification.filler, 2, ["Generic"], 0x0),
-    ItemData("Mission Reward Eggs", 797, ItemClassification.filler, 2, ["Generic"], 0x0),
-    ItemData("Mission Reward Exclusive Items", 798, ItemClassification.filler, 2, ["Generic"], 0x0),
-    # Backpack Items
-    ItemData("Rare Fossil", 410, ItemClassification.filler, 10, ["Item", "Multi"], 0xA),
-    ItemData("Reviver Seed", 411, ItemClassification.filler, 5, ["Item", "Single"], 0x49),
-    ItemData("Oran Berry", 412, ItemClassification.filler, 20, ["Item", "Single"], 0x46),
-    ItemData("Heal Seed", 413, ItemClassification.filler, 20, ["Item", "Single"], 0x45),
-    ItemData("Apple", 414, ItemClassification.filler, 20, ["Item", "Single"], 0x6D),
-    ItemData("Golden Seed", 393, ItemClassification.filler, 3, ["Item", "Single"], 0x5D),
-    ItemData("Ginseng", 394, ItemClassification.filler, 1, ["Item", "Single"], 0x58),
-    # ItemData("Gold Ribbon", 395, ItemClassification.filler, 0, ["Item"], 0x20),
-    ItemData("Protein", 480, ItemClassification.filler, 10, ["Item", "Single"], 0x64),
-    ItemData("Calcium", 481, ItemClassification.filler, 10, ["Item", "Single"], 0x65),
-    ItemData("Iron", 482, ItemClassification.filler, 10, ["Item", "Single"], 0x66),
-    ItemData("Nectar", 483, ItemClassification.filler, 10, ["Item", "Single"], 0x67),
-    ItemData("Max Elixir", 484, ItemClassification.filler, 10, ["Item", "Single"], 0x63),
-    ItemData("Gabite Scale", 485, ItemClassification.filler, 10, ["Item", "Single"], 0x5C),
-    ItemData("Zinc", 486, ItemClassification.filler, 10, ["Item", "Single"], 0x6C),
-    ItemData("Sitrus Berry", 701, ItemClassification.filler, 10, ["Item", "Single"], 0x47),
-    ItemData("Eyedrop Seed", 702, ItemClassification.filler, 10, ["Item", "Single"], 0x48),
-    ItemData("Blinker Seed", 703, ItemClassification.filler, 10, ["Item", "Single"], 0x4A),
-    ItemData("X-Eye Seed", 704, ItemClassification.filler, 10, ["Item", "Single"], 0x4C),
-    ItemData("Life Seed", 705, ItemClassification.filler, 10, ["Item", "Single"], 0x4D),
-    ItemData("Rawst Berry", 706, ItemClassification.filler, 10, ["Item", "Single"], 0x4E),
-    ItemData("Quick Seed", 707, ItemClassification.filler, 10, ["Item", "Single"], 0x50),
-    ItemData("Pecha Berry", 708, ItemClassification.filler, 10, ["Item", "Single"], 0x51),
-    ItemData("Cheri Berry", 709, ItemClassification.filler, 10, ["Item", "Single"], 0x52),
-    ItemData("Totter Seed", 710, ItemClassification.filler, 10, ["Item", "Single"], 0x53),
-    ItemData("Sleep Seed", 711, ItemClassification.filler, 10, ["Item", "Single"], 0x54),
-    ItemData("Warp Seed", 712, ItemClassification.filler, 10, ["Item", "Single"], 0x56),
-    ItemData("Blast Seed", 713, ItemClassification.filler, 10, ["Item", "Single"], 0x57),
-    ItemData("Joy Seed", 714, ItemClassification.filler, 10, ["Item", "Single"], 0x59),
-    ItemData("Chesto Berry", 715, ItemClassification.filler, 10, ["Item", "Single"], 0x5A),
-    ItemData("Stun Seed", 716, ItemClassification.filler, 10, ["Item", "Single"], 0x5B),
-    ItemData("Vile Seed", 717, ItemClassification.filler, 10, ["Item", "Single"], 0x5E),
-    ItemData("Pure Seed", 718, ItemClassification.filler, 10, ["Item", "Single"], 0x5F),
-    ItemData("Violent Seed", 719, ItemClassification.filler, 10, ["Item", "Single"], 0x60),
-    ItemData("Vanish Seed", 720, ItemClassification.filler, 10, ["Item", "Single"], 0x61),
-    ItemData("Big Apple", 721, ItemClassification.filler, 10, ["Item", "Single"], 0x6E),
-    ItemData("Huge Apple", 722, ItemClassification.filler, 10, ["Item", "Single"], 0x70),
-    ItemData("Golden Apple", 723, ItemClassification.filler, 10, ["Item", "Single"], 0x73),
-    ItemData("White Gummi", 724, ItemClassification.filler, 10, ["Item", "Single"], 0x77),
-    ItemData("Red Gummi", 725, ItemClassification.filler, 10, ["Item", "Single"], 0x78),
-    ItemData("Blue Gummi", 726, ItemClassification.filler, 10, ["Item", "Single"], 0x79),
-    ItemData("Grass Gummi", 727, ItemClassification.filler, 10, ["Item", "Single"], 0x7A),
-    ItemData("Yellow Gummi", 728, ItemClassification.filler, 10, ["Item", "Single"], 0x7B),
-    ItemData("Clear Gummi", 729, ItemClassification.filler, 10, ["Item", "Single"], 0x7C),
-    ItemData("Orange Gummi", 730, ItemClassification.filler, 10, ["Item", "Single"], 0x7D),
-    ItemData("Pink Gummi", 731, ItemClassification.filler, 10, ["Item", "Single"], 0x7E),
-    ItemData("Brown Gummi", 732, ItemClassification.filler, 10, ["Item", "Single"], 0x7F),
-    ItemData("Sky Gummi", 733, ItemClassification.filler, 10, ["Item", "Single"], 0x80),
-    ItemData("Gold Gummi", 734, ItemClassification.filler, 10, ["Item", "Single"], 0x81),
-    ItemData("Green Gummi", 735, ItemClassification.filler, 10, ["Item", "Single"], 0x82),
-    ItemData("Gray Gummi", 736, ItemClassification.filler, 10, ["Item", "Single"], 0x83),
-    ItemData("Purple Gummi", 737, ItemClassification.filler, 10, ["Item", "Single"], 0x84),
-    ItemData("Royal Gummi", 738, ItemClassification.filler, 10, ["Item", "Single"], 0x85),
-    ItemData("Black Gummi", 739, ItemClassification.filler, 10, ["Item", "Single"], 0x86),
-    ItemData("Silver Gummi", 740, ItemClassification.filler, 10, ["Item", "Single"], 0x87),
-    ItemData("Wonder Gummi", 741, ItemClassification.filler, 10, ["Item", "Single"], 0x88),
-    ItemData("Key", 742, ItemClassification.filler, 10, ["Item", "Single"], 0xB6),
-    ItemData("Hail Orb", 743, ItemClassification.filler, 10, ["Item", "Single"], 0x12D),
-    ItemData("Sunny Orb", 744, ItemClassification.filler, 10, ["Item", "Single"], 0x12E),
-    ItemData("Rainy Orb", 745, ItemClassification.filler, 10, ["Item", "Single"], 0x12F),
-    ItemData("Evasion Orb", 746, ItemClassification.filler, 10, ["Item", "Single"], 0x130),
-    ItemData("Sandy Orb", 747, ItemClassification.filler, 10, ["Item", "Single"], 0x131),
-    ItemData("Rocky Orb", 748, ItemClassification.filler, 10, ["Item", "Single"], 0x132),
-    ItemData("Snatch Orb", 749, ItemClassification.filler, 10, ["Item", "Single"], 0x133),
-    ItemData("See-Trap Orb", 750, ItemClassification.filler, 10, ["Item", "Single"], 0x134),
-    ItemData("Mug Orb", 751, ItemClassification.filler, 10, ["Item", "Single"], 0x135),
-    ItemData("Rebound Orb", 752, ItemClassification.filler, 10, ["Item", "Single"], 0x136),
-    ItemData("Lob Orb", 753, ItemClassification.filler, 10, ["Item", "Single"], 0x137),
-    ItemData("Switcher Orb", 754, ItemClassification.filler, 10, ["Item", "Single"], 0x138),
-    ItemData("Blowback Orb", 755, ItemClassification.filler, 10, ["Item", "Single"], 0x139),
-    ItemData("Warp Orb", 756, ItemClassification.filler, 10, ["Item", "Single"], 0x13A),
-    ItemData("Transfer Orb", 757, ItemClassification.filler, 10, ["Item", "Single"], 0x13B),
-    ItemData("Slow Orb", 758, ItemClassification.filler, 10, ["Item", "Single"], 0x13C),
-    ItemData("Quick Orb", 759, ItemClassification.filler, 10, ["Item", "Single"], 0x13D),
-    ItemData("Luminous Orb", 760, ItemClassification.filler, 10, ["Item", "Single"], 0x13E),
-    ItemData("Petrify Orb", 761, ItemClassification.filler, 10, ["Item", "Single"], 0x13F),
-    ItemData("Stayaway Orb", 762, ItemClassification.filler, 10, ["Item", "Single"], 0x140),
-    ItemData("Pounce Orb", 763, ItemClassification.filler, 10, ["Item", "Single"], 0x141),
-    ItemData("Trawl Orb", 764, ItemClassification.filler, 10, ["Item", "Single"], 0x142),
-    ItemData("Cleanse Orb", 765, ItemClassification.filler, 10, ["Item", "Single"], 0x143),
-    ItemData("Decoy Orb", 766, ItemClassification.filler, 10, ["Item", "Single"], 0x145),
-    ItemData("Slumber Orb", 767, ItemClassification.filler, 10, ["Item", "Single"], 0x146),
-    ItemData("Totter Orb", 768, ItemClassification.filler, 10, ["Item", "Single"], 0x147),
-    ItemData("Two-Edge Orb", 769, ItemClassification.filler, 10, ["Item", "Single"], 0x148),
-    ItemData("Silence Orb", 770, ItemClassification.filler, 10, ["Item", "Single"], 0x149),
-    ItemData("Escape Orb", 771, ItemClassification.filler, 10, ["Item", "Single"], 0x14A),
-    ItemData("Scanner Orb", 772, ItemClassification.filler, 10, ["Item", "Single"], 0x14B),
-    ItemData("Radar Orb", 773, ItemClassification.filler, 10, ["Item", "Single"], 0x14C),
-    ItemData("Drought Orb", 774, ItemClassification.filler, 10, ["Item", "Single"], 0x14D),
-    ItemData("Trapbust Orb", 775, ItemClassification.filler, 10, ["Item", "Single"], 0x14E),
-    ItemData("Rollcall Orb", 776, ItemClassification.filler, 10, ["Item", "Single"], 0x14F),
-    ItemData("Invisify Orb", 777, ItemClassification.filler, 10, ["Item", "Single"], 0x150),
-    ItemData("One-Shot Orb", 778, ItemClassification.filler, 10, ["Item", "Single"], 0x151),
-    ItemData("Identify Orb", 779, ItemClassification.filler, 10, ["Item", "Single"], 0x152),
-    ItemData("Shocker Orb", 780, ItemClassification.filler, 10, ["Item", "Single"], 0x154),
-    ItemData("Sizebust Orb", 781, ItemClassification.filler, 10, ["Item", "Single"], 0x155),
-    ItemData("One-Room Orb", 782, ItemClassification.filler, 10, ["Item", "Single"], 0x156),
-    ItemData("Fill-In Orb", 783, ItemClassification.filler, 10, ["Item", "Single"], 0x157),
-    ItemData("Trapper Orb", 784, ItemClassification.filler, 10, ["Item", "Single"], 0x158),
-    ItemData("Itemizer Orb", 785, ItemClassification.filler, 10, ["Item", "Single"], 0x15A),
-    ItemData("Hurl Orb", 786, ItemClassification.filler, 10, ["Item", "Single"], 0x15B),
-    ItemData("Mobile Orb", 787, ItemClassification.filler, 10, ["Item", "Single"], 0x15C),
-    ItemData("Stairs Orb", 788, ItemClassification.filler, 10, ["Item", "Single"], 0x15E),
-    ItemData("Longtoss Orb", 789, ItemClassification.filler, 10, ["Item", "Single"], 0x15F),
-    ItemData("Pierce Orb", 790, ItemClassification.filler, 10, ["Item", "Single"], 0x160),
-    ItemData("Spurn Orb", 791, ItemClassification.filler, 10, ["Item", "Single"], 0x162),
-    ItemData("Foe-Hold Orb", 792, ItemClassification.filler, 10, ["Item", "Single"], 0x163),
-    ItemData("All-Mach Orb", 793, ItemClassification.filler, 10, ["Item", "Single"], 0x164),
-    ItemData("Foe-Fear Orb", 794, ItemClassification.filler, 10, ["Item", "Single"], 0x165),
-    ItemData("All-Hit Orb", 795, ItemClassification.filler, 10, ["Item", "Single"], 0x166),
-    ItemData("Foe-Seal Orb", 796, ItemClassification.filler, 10, ["Item", "Single"], 0x167),
+    ItemData("Poké x5000", 563, ItemClassification.filler, 10, ["Money"], 5000),
+    ItemData("Poké x200", 564, ItemClassification.filler, 40, ["Money"], 200),
+    ItemData("Poké x1", 565, ItemClassification.filler, 60, ["Money"], 1),
+    # Misc items are a group of items that do not fit into the other categories
+    ItemData("Link Box", 312, ItemClassification.filler, 10, ["Item", "Single", "Misc items"], 0x16A),
+    ItemData("Sky Gift", 313, ItemClassification.filler, 10, ["Item", "Single", "Misc items"], 0xB4),
+    ItemData("Secret of the Waterfall", 405, ItemClassification.filler, 3, ["Generic", "Misc items"], 0x0),
+    ItemData("Mystery of the Quicksand", 299, ItemClassification.filler, 3, ["Generic", "Misc items"], 0x0),
+    ItemData("Chatot Repellent", 406, ItemClassification.filler, 2, ["Generic", "Misc items"], 0x0),
+    ItemData("Sky Jukebox", 407, ItemClassification.filler, 2, ["Generic", "Misc items"], 0x0),
+    ItemData("Key", 742, ItemClassification.filler, 10, ["Item", "Single", "Misc items"], 0xB6),
+    ItemData("Prize Ticket", 889, ItemClassification.filler, 25, ["Item", "Single", "Misc items"], 0xA9),
+    ItemData("Silver Ticket", 890, ItemClassification.filler, 20, ["Item", "Single", "Misc items"], 0xAA),
+    ItemData("Gold Ticket", 990, ItemClassification.filler, 15, ["Item", "Single", "Misc items"], 0xAB),
+    ItemData("Prism Ticket", 891, ItemClassification.filler, 10, ["Item", "Single", "Misc items"], 0xAC),
+    ItemData("Gracidea", 991, ItemClassification.filler, 5, ["Item", "Single", "Misc items"], 0xB3),
+    ItemData("Mission Reward Eggs", 989, ItemClassification.filler, 5, ["Generic", "Misc items"], 0x0),
+    ItemData("Mission Reward Exclusive Items", 988, ItemClassification.filler, 10, ["Generic", "Misc items"], 0x0),
+    ItemData("Recycle Count +1", 571, ItemClassification.filler, 25, ["Recycles", "Misc items"], 1),
+    ItemData("Recycle Count +5", 572, ItemClassification.filler, 20, ["Recycles", "Misc items"], 5),
+    ItemData("Recycle Count +10", 573, ItemClassification.filler, 15, ["Recycles", "Misc items"], 10),
+    ItemData("Recycle Count +20", 574, ItemClassification.filler, 10, ["Recycles", "Misc items"], 20),
+    # Item boxes as "loot boxes" as defined in a later section what they contain
+    ItemData("Heavy Box", 301, ItemClassification.filler, 20, ["Item", "Box"], 0x171),
+    ItemData("Shiny Box", 302, ItemClassification.filler, 20, ["Item", "Box"], 0x174),
+    ItemData("Nifty Box", 303, ItemClassification.filler, 20, ["Item", "Box"], 0x177),
+    ItemData("Dainty Box", 304, ItemClassification.filler, 20, ["Item", "Box"], 0x17A),
+    ItemData("Glittery Box", 305, ItemClassification.filler, 20, ["Item", "Box"], 0x17D),
+    ItemData("Pretty Box", 306, ItemClassification.filler, 20, ["Item", "Box"], 0x180),
+    #ItemData("Deluxe Box", 307, ItemClassification.filler, 10, ["Item", "Box"], 0x183),
+    ItemData("Light Box", 308, ItemClassification.filler, 20, ["Item", "Box"], 0x186),
+    ItemData("Cute Box", 309, ItemClassification.filler, 20, ["Item", "Box"], 0x189),
+    ItemData("Hard Box", 310, ItemClassification.filler, 20, ["Item", "Box"], 0x18C),
+    ItemData("Sinister Box", 311, ItemClassification.filler, 20, ["Item", "Box"], 0x18F), 
 ]
 
 # filler tiems that there can only be one of in the game, specifically the "typed" items
@@ -656,9 +859,8 @@ trap_items = [
     # Ooh look your next floor is a maze!
     ItemData("Dungeon Maze", 477, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x0),
 ]
-# create dictionaries and tables for later use
-filler_item_weights = [item.start_number for item in filler_items]
-filler_item_table: dict[str, ItemData] = {item.name: item for item in filler_items}
+filler_item_weights = []
+filler_item_table: dict[str, ItemData] = {}
 
 exclusive_filler_item_weights = [item.start_number for item in exclusive_filler_items]
 exclusive_filler_item_table: dict[str, ItemData] = {item.name: item for item in exclusive_filler_items}
@@ -679,7 +881,86 @@ item_table.update(exclusive_filler_item_table)
 item_table.update(trap_item_table)
 item_table_by_id: dict[int, ItemData] = {item.id: item for item in item_table.values()}
 
-item_table_by_groups = get_item_table_by_groups()
+item_table_by_groups = get_item_table_by_groups(item_table)
+
+
+def filleritem(world: "EOSWorld"):
+    world.w_filler_item_weights = []
+    world.w_filler_item_table: dict[str, ItemData] = {}
+    for item in filler_items:
+        if "Useful food" in world.options.itempool.value and "Useful food" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Filler food" in world.options.itempool.value and "Filler food" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Vitamis and gummies" in world.options.itempool.value and "Vitamis and gummies" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Useful seeds" in world.options.itempool.value and "Useful seeds" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Filler seeds" in world.options.itempool.value and "Filler seeds" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Useful orbs" in world.options.itempool.value and "Useful orbs" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Filler orbs" in world.options.itempool.value and "Filler orbs" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Useful TMs" in world.options.itempool.value and "Useful TMs" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Filler TMs" in world.options.itempool.value and "Filler TMs" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Lookalike" in world.options.itempool.value and "Lookalike" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Useful held items" in world.options.itempool.value and "Useful held items" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Filler held items" in world.options.itempool.value and "Filler held items" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Evolution items" in world.options.itempool.value and "Evolution items" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Throw items" in world.options.itempool.value and "Throw items" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Money" in world.options.itempool.value and "Money" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Misc items" in world.options.itempool.value and "Misc items" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+        elif "Box" in world.options.itempool.value and "Box" in item.group:
+            world.w_filler_item_weights.append(item.start_number)
+            world.w_filler_item_table.update({item.name: item})
+
+    
+    world.w_exclusive_filler_item_weights = [item.start_number for item in exclusive_filler_items]
+    world.w_exclusive_filler_item_table: dict[str, ItemData] = {item.name: item for item in exclusive_filler_items}
+
+    world.w_trap_item_weights = [item.start_number for item in trap_items]
+    world.w_trap_item_table: dict[str, ItemData] = {item.name: item for item in trap_items}
+
+    # for items that appear multiple times, defined here
+    world.w_item_frequencies: dict[str, int] = {
+        "Bag Upgrade": 5,
+        "Progressive Evolution": 2,
+    }
+
+    # Create a table of all the possible items in the game for AP
+    world.w_item_table: dict[str, ItemData] = {item.name: item for item in eos_item_table}
+    world.w_item_table.update(world.w_filler_item_table)
+    world.w_item_table.update(world.w_exclusive_filler_item_table)
+    world.w_item_table.update(world.w_trap_item_table)
+    world.w_item_table_by_id: dict[int, ItemData] = {item.id: item for item in world.w_item_table.values()}
+    world.w_item_table_by_groups = get_item_table_by_groups(world.w_item_table)
+    return
 
 # definition of what can be inside the different loot boxes. Some got taken away with the addition of more filler items
 lootbox_table: dict[str, dict[str, int]] = {
@@ -1003,8 +1284,6 @@ legendary_pool_dict = {
 # Make some useful items count as filler if we exclude too many locations
 # Top of the list becomes filler first
 conditional_filler_useful_items = [
-    "Miracle Chest",
-    "Wonder Chest",
     "Shaymin Village",
 ]
 non_rea_conditional_filler = [

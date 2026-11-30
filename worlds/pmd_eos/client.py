@@ -12,7 +12,7 @@ from NetUtils import ClientStatus
 from worlds._bizhawk.client import BizHawkClient
 
 from .death_messages import death_message_list, death_message_weights
-from .items import item_table_by_groups, item_table_by_id, lootbox_table
+from .items import lootbox_table
 from .locations import location_dict_by_start_id, location_dict_by_id, rea_start_id
 
 if TYPE_CHECKING:
@@ -510,7 +510,7 @@ class EoSClient(BizHawkClient):
             # Loop for receiving items.
             for i in range(len(ctx.items_received) - received_index):
                 # get the item data from our item table
-                item_data = item_table_by_id[ctx.items_received[received_index + i].item]
+                item_data = world.item_table_by_id[ctx.items_received[received_index + i].item]
                 if "SkyPeak" in item_data.group:
                     item_memory_offset = 0
                     if ctx.slot_data["SkyPeakType"] == 1:  # progressive
@@ -850,7 +850,7 @@ class EoSClient(BizHawkClient):
                                 ],
                             )
                     elif item_data.name == "Progressive Recruitment":
-                        item_data = item_table_by_id[ctx.items_received[received_index + i].item]
+                        item_data = world.item_table_by_id[ctx.items_received[received_index + i].item]
                         item_memory_offset = 0
                         if self.prog_recruit >= 6:
                             self.logger.info("Max Recruit reached, not sending any more to rom")
@@ -1483,7 +1483,7 @@ class EoSClient(BizHawkClient):
                 if item_boxes_collected and (pelipper_received_counter < len(item_boxes_collected)):
                     # I have an item in my list, add it to the queue and set the performance progress list to true
                     item_data = item_boxes_collected[pelipper_received_counter]
-                    if item_data["name"] in item_table_by_groups["Single"]:
+                    if item_data["name"] in world.item_table_by_groups["Single"]:
                         write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                         performance_progress_bitfield[4] = write_byte
                         write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
@@ -1506,7 +1506,7 @@ class EoSClient(BizHawkClient):
                             ],
                         )
                         await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Multi"]:
+                    elif item_data["name"] in world.item_table_by_groups["Multi"]:
                         write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                         performance_progress_bitfield[4] = write_byte
                         write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
@@ -1529,7 +1529,7 @@ class EoSClient(BizHawkClient):
                             ],
                         )
                         await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Instrument"]:
+                    elif item_data["name"] in world.item_table_by_groups["Instrument"]:
                         items_received = ctx.items_received
                         instrument_count = 0
                         for item in items_received:
@@ -1564,7 +1564,7 @@ class EoSClient(BizHawkClient):
                         )
                         await asyncio.sleep(0.1)
 
-                    elif item_data["name"] in item_table_by_groups["Exclusive"]:
+                    elif item_data["name"] in world.item_table_by_groups["Exclusive"]:
                         write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                         performance_progress_bitfield[4] = write_byte
 
@@ -1587,7 +1587,7 @@ class EoSClient(BizHawkClient):
                         )
                         await asyncio.sleep(0.1)
 
-                    elif item_data["name"] in item_table_by_groups["Box"]:
+                    elif item_data["name"] in world.item_table_by_groups["Box"]:
                         write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                         performance_progress_bitfield[4] = write_byte
 
@@ -1623,7 +1623,7 @@ class EoSClient(BizHawkClient):
                     # I have an item in my list and lappy is already done with the item in the queue,
                     # so add another item to queue and set performance progress to true
                     item_data = item_boxes_collected[pelipper_received_counter]
-                    if item_data["name"] in item_table_by_groups["Single"]:
+                    if item_data["name"] in world.item_table_by_groups["Single"]:
                         write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                         performance_progress_bitfield[4] = write_byte
                         write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
@@ -1646,7 +1646,7 @@ class EoSClient(BizHawkClient):
                             ],
                         )
                         await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Multi"]:
+                    elif item_data["name"] in world.item_table_by_groups["Multi"]:
                         write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                         performance_progress_bitfield[4] = write_byte
                         write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
@@ -1669,7 +1669,7 @@ class EoSClient(BizHawkClient):
                             ],
                         )
                         await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Instrument"]:
+                    elif item_data["name"] in world.item_table_by_groups["Instrument"]:
                         items_received = ctx.items_received
                         instrument_count = 0
                         for item in items_received:
@@ -1704,7 +1704,7 @@ class EoSClient(BizHawkClient):
                         )
                         await asyncio.sleep(0.1)
 
-                    elif item_data["name"] in item_table_by_groups["Exclusive"]:
+                    elif item_data["name"] in world.item_table_by_groups["Exclusive"]:
                         write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                         performance_progress_bitfield[4] = write_byte
 
@@ -1726,7 +1726,7 @@ class EoSClient(BizHawkClient):
                             ],
                         )
                         await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Box"]:
+                    elif item_data["name"] in world.item_table_by_groups["Box"]:
                         write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                         performance_progress_bitfield[4] = write_byte
 

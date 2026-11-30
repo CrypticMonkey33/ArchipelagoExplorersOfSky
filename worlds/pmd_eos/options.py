@@ -258,7 +258,6 @@ class XpScaling(Range):
     range_end = 15
     default = 2
 
-
 class SkyPeakType(Choice):
     """How do you want sky peak to work?
     1: Progressive (unlock dungeons sequentially when you pick up a sky peak item)
@@ -474,6 +473,12 @@ class RecruitProgressiveFriendItems(Choice):
     option_all_random = 0
     option_progressive = 1
 
+class ItemPool(OptionSet):
+    """Placeholder text
+    """
+    display_name = "Itempool"
+    default = ["Useful food", "Filler food", "Vitamis and gummies", "Useful seeds", "Filler seeds", "Useful orbs", "Filler orbs", "Useful TMs", "Filler TMs", "Lookalike", "Useful held items", "Filler held items", "Evolution items", "Throw items", "Money", "Misc items", "Box"]
+    valid_keys = ["Useful food", "Filler food", "Vitamis and gummies", "Useful seeds", "Filler seeds", "Useful orbs", "Filler orbs", "Useful TMs", "Filler TMs", "Lookalike", "Useful held items", "Filler held items", "Evolution items", "Throw items", "Money", "Misc items", "Box"]
 
 # TODO: Remove all instances of progressive recruitment being optional. It is now mandatory progressive
 # class RecruitProgressiveEvolution(Choice):
@@ -534,6 +539,8 @@ class EOSOptions(PerGameCommonOptions):
     recruit_sanity_progressive_friend_items: RecruitProgressiveFriendItems
     # recruit_sanity_progressive_evolution: RecruitProgressiveEvolution
 
+    itempool: ItemPool
+
 
 option_name_to_value_dict = {
             "Goal": "goal",
@@ -581,8 +588,9 @@ option_name_to_value_dict = {
             "RecruitEvolution": "recruit_sanity_evolution",
             "RecruitLongLocations": "recruit_sanity_long_location",
             "RecruitPercentageRequired": "recruit_sanity_difficulty",
-            "RecruitProgressiveFriendItems": "recruit_sanity_progressive_friend_items",
+            "RecruitFriendItems": "recruit_sanity_progressive_friend_items",
             # "RecruitProgressiveEvolution": "recruit_sanity_progressive_evolution",
             "RecruitmentSensor": "recruit_sensor",
+            "ItemPool": "itempool",
     }
 
