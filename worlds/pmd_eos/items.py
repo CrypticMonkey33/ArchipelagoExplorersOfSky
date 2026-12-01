@@ -717,6 +717,7 @@ filler_items = [
     ItemData("Coronet Rock", 884, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0xA3),
     ItemData("Mossy Rock", 885, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0xA4),
     ItemData("Frozen Rock", 886, ItemClassification.filler, 5, ["Item", "Single", "Evolution items"], 0xA5),
+    # Throw items that can be tossed at other people
     ItemData("Stick", 797, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x1),
     ItemData("Iron Thorn", 798, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x2),
     ItemData("Silver Thorn", 799, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x3),
@@ -727,6 +728,7 @@ filler_items = [
     ItemData("Geo Pebble", 804, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x8),
     ItemData("Gold Thorn", 805, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x9),
     ItemData("Rare Fossil", 410, ItemClassification.filler, 10, ["Item", "Multi", "Throw items"], 0xA),
+    # Money Items to get rich
     ItemData("Poké x100", 560, ItemClassification.filler, 40, ["Money"], 100),
     ItemData("Poké x500", 561, ItemClassification.filler, 30, ["Money"], 500),
     ItemData("Poké x1000", 562, ItemClassification.filler, 20, ["Money"], 1000),
