@@ -22,7 +22,7 @@ from .items import (
     item_table_by_groups,
     item_table_by_id,
     non_rea_conditional_filler,
-    filleritem,
+    item_setup,
 )
 from .locations import EOSLocation, eos_location_table, expanded_eos_location_table, rea_start_id
 from .options import EOSOptions, option_name_to_value_dict
@@ -73,6 +73,7 @@ class EOSWorld(World):
     settings: ClassVar[EOSSettings]
     ut_can_gen_without_yaml = True
 
+    # saves local version of item settings is required for rules and for modifyable item settings
     w_exclusive_filler_item_weights = exclusive_filler_item_weights
     w_filler_item_table = filler_item_table
     w_filler_item_weights = filler_item_weights
@@ -117,7 +118,8 @@ class EOSWorld(World):
                         getattr(self.options, new_key).value = value
         self.slot_data_ready = threading.Event()
 
-        filleritem(self)
+        #sets all item settings
+        item_setup(self)
         self.item_name_to_id: ClassVar = {item.name: item.id for item in self.w_item_table.values()}
         self.item_name_groups = self.w_item_table_by_groups
 
@@ -644,7 +646,8 @@ class EOSWorld(World):
             "RecruitLongLocations": self.options.recruit_sanity_long_location.value,
             "RecruitPercentageRequired": self.options.recruit_sanity_difficulty.value,
             "RecruitFriendItems": self.options.recruit_sanity_progressive_friend_items.value,
-            "ItemPool": self.options.itempool.value,
+            "ItemPool": self.options.item_pool.value,
+            "TrapWeights": self.options.trap_weights.value,
         }
 
     def create_items(self) -> None:

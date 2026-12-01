@@ -10,6 +10,7 @@ from Options import (
     Range,
     StartInventoryPool,
     Toggle,
+    OptionCounter,
 )
 
 
@@ -474,19 +475,53 @@ class RecruitProgressiveFriendItems(Choice):
     option_progressive = 1
 
 class ItemPool(OptionSet):
-    """Placeholder text
+    """This allows you to chose which categories of items you want as filler items
+    Useful food: Includes food items that restore stamina as well as max elixers and useful berries
+    Filler food: Includes food item that are rarely useful but might have some nieches
+    Vitamis and gummies: Includes all vitamin items and gummies
+    Useful seeds: Includes all high impact seed items that can save the player in a pinch
+    Filler seeds: Includes less useful seed items and ones that may have negative effects (not inlcluding lookalike items)
+    Useful orbs: Includes orbs that can regularly be used throughout a dungeon playthrough
+    Filler orbs: Includes orbs that have very nieche uses and are usually not very useful
+    Useful TMs: Includes useful damaging TMs that if able to be taught can be useful
+    Filler TMs: Uncludes less useful moves such as moves with large drawback or status moves
+    Lookalike: Includes all lookalike items
+    Useful held items: Includes strong held items that may see some use across an archiplego run
+    Filler held items: Includes less useful held items or held items that are too nieche to be useful commonly
+    Evolution items: Includes all evolution items such as stones and link cables
+    Throw items: Includes items that deal damage when thrown such as geo pebble
+    Money: Includes money into the pool as filler items
+    Misc items: A bunch of smaller category of items such as recycle, prize tickets and other small event items
+    Box: This includes a lot of other items from all categories however all hidden in boxes
     """
-    display_name = "Itempool"
+    display_name = "Item pool"
     default = ["Useful food", "Filler food", "Vitamis and gummies", "Useful seeds", "Filler seeds", "Useful orbs", "Filler orbs", "Useful TMs", "Filler TMs", "Lookalike", "Useful held items", "Filler held items", "Evolution items", "Throw items", "Money", "Misc items", "Box"]
     valid_keys = ["Useful food", "Filler food", "Vitamis and gummies", "Useful seeds", "Filler seeds", "Useful orbs", "Filler orbs", "Useful TMs", "Filler TMs", "Lookalike", "Useful held items", "Filler held items", "Evolution items", "Throw items", "Money", "Misc items", "Box"]
 
-# TODO: Remove all instances of progressive recruitment being optional. It is now mandatory progressive
-# class RecruitProgressiveEvolution(Choice):
-#    """Sets if evolution should be progressive or random items in the pool"""
+class TrapWeights(OptionCounter):
+    """Lets you change trap weights and chose which ones are in the item pool
+    Inspiration Strikes!: Forces you to rename your team
+    Get Unowned!: Makes all text unown for a day resets upon sleeping (some actions may not be available while active)
+    Sentry Duty!: Forces you to take on the sentry duty
+    Touch Grass: Makes you take a moment to look at the nice scenary 
+    Poké x-1000: makes you lose 1000 Poké from your inventory
+    Dungeon: Includes multiple lookalike dungeons in to the pool (the weight will be split between them)
+    DungeonTrap: Includes a bunch of smaller traps that can occur during a dungeon (the weight will be split between them)
+    """
+    display_name = "Trap Weights"
+    min = 0
+    max = 100
+    default = {
+        "Inspiration Strikes!" : 20,
+        "Get Unowned!": 20,
+        "Nap Time!": 20,
+        "Sentry Duty!": 20,
+        "Touch Grass": 20,
+        "Poké x-1000": 20,
+        "Dungeon": 20,
+        "DungeonTrap": 20
+    }
 
-#    display_name = "Progressive Evolution Items"
-#    option_all_random = 0
-#    option_progressive = 1
 
 
 @dataclass
@@ -539,7 +574,8 @@ class EOSOptions(PerGameCommonOptions):
     recruit_sanity_progressive_friend_items: RecruitProgressiveFriendItems
     # recruit_sanity_progressive_evolution: RecruitProgressiveEvolution
 
-    itempool: ItemPool
+    item_pool: ItemPool
+    trap_weights: TrapWeights
 
 
 option_name_to_value_dict = {
@@ -591,6 +627,6 @@ option_name_to_value_dict = {
             "RecruitFriendItems": "recruit_sanity_progressive_friend_items",
             # "RecruitProgressiveEvolution": "recruit_sanity_progressive_evolution",
             "RecruitmentSensor": "recruit_sensor",
-            "ItemPool": "itempool",
+            "ItemPool": "item_pool",
+            "TrapWeights": "trap_weights"
     }
-

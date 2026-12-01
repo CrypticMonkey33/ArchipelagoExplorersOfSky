@@ -416,6 +416,9 @@ eos_item_table = [
     ItemData("Recruitment Sensor", 408, ItemClassification.progression, 0, ["Recruit"], 0x0),
 ]
 
+# Filler items have been given categories and each category has a total weight of 200
+# meaning each category of items is equally as likely to appear
+# However each category has been balanced within each other
 filler_items = [
     # Useful food that are usually always brought
     ItemData("Oran Berry", 412, ItemClassification.filler, 50, ["Item", "Single", "Useful food"], 0x46),
@@ -853,7 +856,8 @@ trap_items = [
     # In dungeon traps that give a status to the player
     ItemData("Dungeon Yawn", 470, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x1),
     ItemData("Dungeon Whiffer", 471, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x2),
-    ItemData("Dungeon DropItems", 472, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x3),
+    # Does not function
+    # ItemData("Dungeon DropItems", 472, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x3),
     ItemData("Dungeon Weather", 473, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x5),
     ItemData("Dungeon Warp", 474, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x4),
     ItemData("Dungeon Pitfall", 475, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x6),
@@ -862,6 +866,7 @@ trap_items = [
     ItemData("Dungeon Maze", 477, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x0),
 ]
 
+# initial setup of items is required for rules and for client everything is included here
 filler_item_weights = []
 filler_item_table: dict[str, ItemData] = {}
 for item in filler_items:
@@ -889,60 +894,61 @@ item_table_by_id: dict[int, ItemData] = {item.id: item for item in item_table.va
 
 item_table_by_groups = get_item_table_by_groups(item_table)
 
-
-def filleritem(world: "EOSWorld"):
+# secondary setup of items where it filters out items based on settings
+def item_setup(world: "EOSWorld"):
     world.w_filler_item_weights = []
     world.w_filler_item_table: dict[str, ItemData] = {}
+    # filters out items based on each category and updates them in the world 
     for item in filler_items:
-        if "Useful food" in world.options.itempool.value and "Useful food" in item.group:
+        if "Useful food" in world.options.item_pool.value and "Useful food" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Filler food" in world.options.itempool.value and "Filler food" in item.group:
+        elif "Filler food" in world.options.item_pool.value and "Filler food" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Vitamis and gummies" in world.options.itempool.value and "Vitamis and gummies" in item.group:
+        elif "Vitamis and gummies" in world.options.item_pool.value and "Vitamis and gummies" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Useful seeds" in world.options.itempool.value and "Useful seeds" in item.group:
+        elif "Useful seeds" in world.options.item_pool.value and "Useful seeds" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Filler seeds" in world.options.itempool.value and "Filler seeds" in item.group:
+        elif "Filler seeds" in world.options.item_pool.value and "Filler seeds" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Useful orbs" in world.options.itempool.value and "Useful orbs" in item.group:
+        elif "Useful orbs" in world.options.item_pool.value and "Useful orbs" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Filler orbs" in world.options.itempool.value and "Filler orbs" in item.group:
+        elif "Filler orbs" in world.options.item_pool.value and "Filler orbs" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Useful TMs" in world.options.itempool.value and "Useful TMs" in item.group:
+        elif "Useful TMs" in world.options.item_pool.value and "Useful TMs" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Filler TMs" in world.options.itempool.value and "Filler TMs" in item.group:
+        elif "Filler TMs" in world.options.item_pool.value and "Filler TMs" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Lookalike" in world.options.itempool.value and "Lookalike" in item.group:
+        elif "Lookalike" in world.options.item_pool.value and "Lookalike" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Useful held items" in world.options.itempool.value and "Useful held items" in item.group:
+        elif "Useful held items" in world.options.item_pool.value and "Useful held items" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Filler held items" in world.options.itempool.value and "Filler held items" in item.group:
+        elif "Filler held items" in world.options.item_pool.value and "Filler held items" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Evolution items" in world.options.itempool.value and "Evolution items" in item.group:
+        elif "Evolution items" in world.options.item_pool.value and "Evolution items" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Throw items" in world.options.itempool.value and "Throw items" in item.group:
+        elif "Throw items" in world.options.item_pool.value and "Throw items" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Money" in world.options.itempool.value and "Money" in item.group:
+        elif "Money" in world.options.item_pool.value and "Money" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Misc items" in world.options.itempool.value and "Misc items" in item.group:
+        elif "Misc items" in world.options.item_pool.value and "Misc items" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
-        elif "Box" in world.options.itempool.value and "Box" in item.group:
+        elif "Box" in world.options.item_pool.value and "Box" in item.group:
             world.w_filler_item_weights.append(item.start_number)
             world.w_filler_item_table.update({item.name: item})
 
@@ -950,8 +956,32 @@ def filleritem(world: "EOSWorld"):
     world.w_exclusive_filler_item_weights = [item.start_number for item in exclusive_filler_items]
     world.w_exclusive_filler_item_table: dict[str, ItemData] = {item.name: item for item in exclusive_filler_items}
 
-    world.w_trap_item_weights = [item.start_number for item in trap_items]
-    world.w_trap_item_table: dict[str, ItemData] = {item.name: item for item in trap_items}
+
+    world.w_trap_item_weights = []
+    world.w_trap_item_table: dict[str, ItemData] = {}
+
+    dungeon_trap_count = 0
+    dungeontrap_trap_count = 0
+    # Gets the number of dungeon traps and DungeonTraps traps
+    for item in trap_items:
+        if "Dungeon" in item.group:
+            dungeon_trap_count += 1
+        elif "DungeonTrap" in item.group:
+            dungeontrap_trap_count += 1
+
+    # gives weights to traps based on settings (if a weight is 0 it is skipped and not added)
+    for item in trap_items:
+        if world.options.trap_weights.value[item.name] != 0:
+            world.w_trap_item_weights.append(world.options.trap_weights.value[item.name])
+            world.w_filler_item_table.update({item.name: item})
+        elif "Dungeon" in item.group and world.options.trap_weights.value["Dungeon"] != 0:
+            world.w_trap_item_weights.append(world.options.trap_weights.value["Dungeon"]/dungeon_trap_count)
+            world.w_filler_item_table.update({item.name: item})
+        elif "DungeonTrap" in item.group and world.options.trap_weights.value["DungeonTrap"] != 0:
+            world.w_trap_item_weights.append(world.options.trap_weights.value["DungeonTrap"]/dungeontrap_trap_count)
+            world.w_filler_item_table.update({item.name: item})
+
+
 
     # for items that appear multiple times, defined here
     world.w_item_frequencies: dict[str, int] = {
