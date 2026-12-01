@@ -20,6 +20,7 @@ from .items import (
     item_frequencies,
     item_table,
     item_table_by_groups,
+    item_table_by_id,
     non_rea_conditional_filler,
     filleritem,
 )
@@ -78,6 +79,7 @@ class EOSWorld(World):
     w_item_frequencies = item_frequencies
     w_item_table = item_table
     w_item_table_by_groups = item_table_by_groups
+    w_item_table_by_id = item_table_by_id
 
     item_name_to_id: ClassVar = {item.name: item.id for item in w_item_table.values()}
     location_name_to_id: ClassVar = {location.name: location.id for location in expanded_eos_location_table}

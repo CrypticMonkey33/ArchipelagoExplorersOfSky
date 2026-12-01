@@ -457,19 +457,19 @@ filler_items = [
     ItemData("Black Gummi", 739, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x86),
     ItemData("Silver Gummi", 740, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x87),
     ItemData("Wonder Gummi", 741, ItemClassification.filler, 3, ["Item", "Single", "Vitamis and gummies"], 0x88),
-    ItemData("Reviver Seed", 411, ItemClassification.filler, 10, ["Item", "Single", "Vitamis and gummies"], 0x49),
     # Seeds that can pretty commly be useful
-    ItemData("Heal Seed", 413, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x45),
+    ItemData("Reviver Seed", 411, ItemClassification.filler, 10, ["Item", "Single", "Useful seeds"], 0x49),
+    ItemData("Heal Seed", 413, ItemClassification.filler, 15, ["Item", "Single", "Useful seeds"], 0x45),
     ItemData("Golden Seed", 393, ItemClassification.filler, 5, ["Item", "Single", "Useful seeds"], 0x5D),
     ItemData("X-Eye Seed", 704, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x4C),
     ItemData("Life Seed", 705, ItemClassification.filler, 15, ["Item", "Single", "Useful seeds"], 0x4D),
-    ItemData("Quick Seed", 707, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x50),
-    ItemData("Totter Seed", 710, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x53),
+    ItemData("Quick Seed", 707, ItemClassification.filler, 15, ["Item", "Single", "Useful seeds"], 0x50),
+    ItemData("Totter Seed", 710, ItemClassification.filler, 15, ["Item", "Single", "Useful seeds"], 0x53),
     ItemData("Sleep Seed", 711, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x54),
-    ItemData("Warp Seed", 712, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x56),
+    ItemData("Warp Seed", 712, ItemClassification.filler, 15, ["Item", "Single", "Useful seeds"], 0x56),
     ItemData("Joy Seed", 714, ItemClassification.filler, 10, ["Item", "Single", "Useful seeds"], 0x59),
     ItemData("Stun Seed", 716, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x5B),
-    ItemData("Pure Seed", 718, ItemClassification.filler, 20, ["Item", "Single", "Useful seeds"], 0x5F),
+    ItemData("Pure Seed", 718, ItemClassification.filler, 15, ["Item", "Single", "Useful seeds"], 0x5F),
     # Seeds that are usually not great
     ItemData("Eyedrop Seed", 702, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x48),
     ItemData("Blinker Seed", 703, ItemClassification.filler, 25, ["Item", "Single", "Filler seeds"], 0x4A),
@@ -720,9 +720,9 @@ filler_items = [
     ItemData("Stick", 797, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x1),
     ItemData("Iron Thorn", 798, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x2),
     ItemData("Silver Thorn", 799, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x3),
-    ItemData("Gold Fang", 800, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x4),
-    ItemData("Cacnea Spike", 801, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x5),
-    ItemData("Corsola Twig", 802, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x6),
+    ItemData("Sharp Icicle", 800, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x4),
+    ItemData("Carnivine Fang", 801, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x5),
+    ItemData("Sneasel Claw", 802, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x6),
     ItemData("Gravelerrock", 803, ItemClassification.filler, 30, ["Item", "Multi", "Throw items"], 0x7),
     ItemData("Geo Pebble", 804, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x8),
     ItemData("Gold Thorn", 805, ItemClassification.filler, 20, ["Item", "Multi", "Throw items"], 0x9),
@@ -859,8 +859,12 @@ trap_items = [
     # Ooh look your next floor is a maze!
     ItemData("Dungeon Maze", 477, ItemClassification.trap, 20, ["Trap", "DungeonTrap"], 0x0),
 ]
+
 filler_item_weights = []
 filler_item_table: dict[str, ItemData] = {}
+for item in filler_items:
+    filler_item_weights.append(item.start_number)
+    filler_item_table.update({item.name: item})
 
 exclusive_filler_item_weights = [item.start_number for item in exclusive_filler_items]
 exclusive_filler_item_table: dict[str, ItemData] = {item.name: item for item in exclusive_filler_items}
@@ -973,9 +977,9 @@ lootbox_table: dict[str, dict[str, int]] = {
         "Gravelyrock": 0x89,
         "Iron Thorn": 0x2,
         "Silver Spike": 0x3,
-        "Gold Fang": 0x4,
-        "Cacnea Spike": 0x5,
-        "Corsola Twig": 0x6,
+        "Sharp Icicle": 0x4,
+        "Carnivine Fang": 0x5,
+        "Sneasel Claw": 0x6,
         "Stick": 0x1,
         "Gold Thorn": 0x9,
         "Rare Fossil": 0xA,
