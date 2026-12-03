@@ -259,6 +259,7 @@ class XpScaling(Range):
     range_end = 15
     default = 2
 
+
 class SkyPeakType(Choice):
     """How do you want sky peak to work?
     1: Progressive (unlock dungeons sequentially when you pick up a sky peak item)

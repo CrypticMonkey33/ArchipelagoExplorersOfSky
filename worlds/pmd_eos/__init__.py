@@ -14,9 +14,7 @@ from .client import game_version
 from .items import (
     EOSItem,
     conditional_filler_useful_items,
-    exclusive_filler_item_weights,
     filler_item_table,
-    filler_item_weights,
     item_frequencies,
     item_table,
     item_table_by_groups,
