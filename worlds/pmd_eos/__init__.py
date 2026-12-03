@@ -628,24 +628,27 @@ class EOSWorld(World):
             "RecruitEvolution": self.options.recruit_sanity_evolution.value,
             "RecruitLongLocations": self.options.recruit_sanity_long_location.value,
             "RecruitPercentageRequired": self.options.recruit_sanity_difficulty.value,
-            "RecruitFriendItems": self.options.recruit_sanity_progressive_friend_items.value,
+            "RecruitProgressiveFriendItems": self.options.recruit_sanity_progressive_friend_items.value,
+            "ItemPool": self.options.item_pool.value,
+            "TrapWeights": self.options.trap_weights.value,
         }
 
     def create_items(self) -> None:
         required_items = []
         filler_items_pool = []
+        filler_weights = []
         exclusive_filler_pool = []
+        exclusive_weights = []
         non_unique_trap_items = []
         non_unique_trap_weights = []
         unique_trap_items = []
         unique_trap_weights = []
         instruments = []
-        item_weights = []
+        # item_weights = []
         legendaries_to_add = []
         required_rea_items = []
         useful_rea_items = []
-        conditional_count = 0
-        relics_to_add = 0
+        #conditional_count = 0
         # conditional_item_table = []
 
         precollected = [item.name for item in self.multiworld.precollected_items[self.player]]
@@ -817,29 +820,42 @@ class EOSWorld(World):
                     # if it's not in one of those tables I don't think it's one we wanted added into the game
                     continue
             elif item_table[item_name].name in conditional_filler_useful_items:
-                conditional_count += 1
+                # conditional_count += 1
                 # conditional_item_table.append(item_name)
                 continue
             elif item_table[item_name].classification == ItemClassification.filler:
                 if item_name in ["Gold Ribbon"]:
                     continue
-                if "Exclusive" in item_table[item_name].group:
-                    exclusive_filler_pool.append(self.create_item(item_name, ItemClassification.filler))
-                    continue
-                else:
-                    filler_items_pool.append(self.create_item(item_name, ItemClassification.filler))
-                    continue
+                if item_table[item_name].group[-1] in self.options.item_pool.value:
+                    if "Exclusive" in item_table[item_name].group:
+                        exclusive_filler_pool.append(self.create_item(item_name, ItemClassification.filler))
+                        exclusive_weights.append(item_table[item_name].start_number)
+                        continue
+                    else:
+                        filler_items_pool.append(self.create_item(item_name, ItemClassification.filler))
+                        filler_weights.append(item_table[item_name].start_number)
+                        continue
 
             elif item_table[item_name].classification == ItemClassification.trap:
                 if "Late" in item_table[item_name].group and self.options.goal.value == 0:
                     continue
-                elif "Unique" in item_table[item_name].group:
+
+                if self.options.trap_weights.value[item_name] != 0:
+                    if "Unique" in item_table[item_name].group:
+                        unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
+                        unique_trap_weights.append(item_table[item_name].start_number)
+                        continue
+                    else:
+                        non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
+                        non_unique_trap_weights.append(item_table[item_name].start_number)
+                        continue
+                elif "Dungeon" in item_table[item_name].group and self.options.trap_weights.value["Dungeon"] != 0:
                     unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
-                    unique_trap_weights.append(item_table[item_name].start_number)
+                    unique_trap_weights.append(self.options.trap_weights.value["Dungeon"])
                     continue
-                else:
+                elif "DungeonTrap" in item_table[item_name].group and self.options.trap_weights.value["DungeonTrap"] != 0:
                     non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
-                    non_unique_trap_weights.append(item_table[item_name].start_number)
+                    non_unique_trap_weights.append(self.options.trap_weights.value["DungeonTrap"])
                     continue
 
             elif item_table[item_name].classification == ItemClassification.progression:
@@ -924,38 +940,43 @@ class EOSWorld(World):
 
         self.multiworld.itempool += required_items
 
-        item_weights += filler_item_weights
-        for _ in range(4):
-            filler_items_pool += filler_items_pool
-            non_unique_trap_items += non_unique_trap_items
-            item_weights += item_weights
-            non_unique_trap_weights += non_unique_trap_weights
-        filler_items_pool += exclusive_filler_pool
-        item_weights += exclusive_filler_item_weights
-        all_traps = []
-        all_traps += non_unique_trap_items
-        all_traps += unique_trap_items
-        all_trap_weights = []
-        all_trap_weights += non_unique_trap_weights
-        all_trap_weights += unique_trap_weights
-
+        # filler and trap additions
+        if len(filler_items_pool) == 0:
+            filler_items_pool.append(self.create_item("Empty", ItemClassification.filler))
+            filler_weights.append(20)
+        if len(non_unique_trap_items) == 0:
+            non_unique_trap_items.append(self.create_item("Empty", ItemClassification.trap))
+            non_unique_trap_weights.append(20)
         if self.options.allow_traps.value in [1, 2]:
             filler_items_toadd = math.ceil(remaining * (100 - self.options.trap_percent) / 100)
             traps_toadd = math.floor(remaining * self.options.trap_percent / 100)
-            self.multiworld.itempool += [
-                self.create_item(filler_item.name)
-                for filler_item in self.random.sample(filler_items_pool, filler_items_toadd, counts=item_weights)
-            ]
+        else:
+            filler_items_toadd = remaining
+            traps_toadd = 0
+        # item_weights += filler_weights
+        while len(filler_items_pool) + len(exclusive_filler_pool) < filler_items_toadd:
+            filler_items_pool += filler_items_pool
+            filler_weights += filler_weights
+
+        while len(non_unique_trap_items) + len(unique_trap_items) < traps_toadd:
+            non_unique_trap_items += non_unique_trap_items
+            non_unique_trap_weights += non_unique_trap_weights
+        all_filler = filler_items_pool + exclusive_filler_pool
+        all_filler_weights = filler_weights + exclusive_weights
+        all_traps = non_unique_trap_items + unique_trap_items
+        all_trap_weights = non_unique_trap_weights + unique_trap_weights
+
+        # if we have to add traps, add traps
+        if traps_toadd != 0:
             self.multiworld.itempool += [
                 self.create_item(trap.name)
-                for trap in self.random.sample(all_traps, traps_toadd, counts=all_trap_weights)
+                for trap in self.random.choices(all_traps, weights=all_trap_weights, k=traps_toadd)
             ]
-
-        else:
-            self.multiworld.itempool += [
-                self.create_item(filler_item.name)
-                for filler_item in self.random.sample(filler_items_pool, remaining, counts=item_weights)
-            ]
+        # add whatever filler we need to add
+        self.multiworld.itempool += [
+            self.create_item(filler_item.name)
+            for filler_item in self.random.choices(all_filler, weights=all_filler_weights, k=filler_items_toadd)
+        ]
 
     def set_rules(self) -> None:
         set_rules(self, self.disabled_locations)
