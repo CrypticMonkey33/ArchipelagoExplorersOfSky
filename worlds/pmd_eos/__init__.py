@@ -20,9 +20,7 @@ from .items import (
     item_frequencies,
     item_table,
     item_table_by_groups,
-    item_table_by_id,
     non_rea_conditional_filler,
-    item_setup,
 )
 from .locations import EOSLocation, eos_location_table, expanded_eos_location_table, rea_start_id
 from .options import EOSOptions, option_name_to_value_dict
@@ -73,22 +71,13 @@ class EOSWorld(World):
     settings: ClassVar[EOSSettings]
     ut_can_gen_without_yaml = True
 
-    # saves local version of item settings is required for rules and for modifyable item settings
-    w_exclusive_filler_item_weights = exclusive_filler_item_weights
-    w_filler_item_table = filler_item_table
-    w_filler_item_weights = filler_item_weights
-    w_item_frequencies = item_frequencies
-    w_item_table = item_table
-    w_item_table_by_groups = item_table_by_groups
-    w_item_table_by_id = item_table_by_id
-
-    item_name_to_id: ClassVar = {item.name: item.id for item in w_item_table.values()}
+    item_name_to_id: ClassVar = {item.name: item.id for item in item_table.values()}
     location_name_to_id: ClassVar = {location.name: location.id for location in expanded_eos_location_table}
 
     required_client_version = (0, 6, 1)
     required_server_version = (0, 6, 1)
 
-    item_name_groups = w_item_table_by_groups
+    item_name_groups = item_table_by_groups
     disabled_locations: set[str] = []
     extra_locations_added = 0
     mission_start_id = 1000
@@ -104,7 +93,7 @@ class EOSWorld(World):
     def get_filler_item_name(self) -> str:
         """Called when the item pool needs to be filled with additional items to match location count."""
         # logging.warning(f"World {self} is generating a filler item without custom filler pool.")
-        return self.multiworld.random.choice(tuple(self.w_filler_item_table.keys()))
+        return self.multiworld.random.choice(tuple(filler_item_table.keys()))
 
     def generate_early(self) -> None:
         re_gen_passthrough = getattr(self.multiworld, "re_gen_passthrough", {})
@@ -117,12 +106,6 @@ class EOSWorld(World):
                     if hasattr(self.options, new_key):
                         getattr(self.options, new_key).value = value
         self.slot_data_ready = threading.Event()
-
-        #sets all item settings
-        item_setup(self)
-        self.item_name_to_id: ClassVar = {item.name: item.id for item in self.w_item_table.values()}
-        self.item_name_groups = self.w_item_table_by_groups
-
         if self.options.bag_on_start.value:
             item_name = "Bag Upgrade"
             self.multiworld.push_precollected(self.create_item(item_name))
@@ -137,7 +120,7 @@ class EOSWorld(World):
             self.precollected_from_pool += [item_name]
         if self.options.dojo_dungeons.value > 0:
             dojo_amount = self.options.dojo_dungeons.value
-            dojo_table = self.w_item_table_by_groups["Dojo Dungeons"]
+            dojo_table = item_table_by_groups["Dojo Dungeons"]
             random_open_dungeons = self.random.sample(sorted(dojo_table), k=dojo_amount)
             for item_name in random_open_dungeons:
                 self.multiworld.push_precollected(self.create_item(item_name))
@@ -591,7 +574,7 @@ class EOSWorld(World):
         self.get_location("Final Boss").place_locked_item(self.create_item("Victory"))
 
     def create_item(self, name: str, classification: ItemClassification = None) -> EOSItem:
-        item_data = self.w_item_table[name]
+        item_data = item_table[name]
         if classification is not None:
             return EOSItem(item_data.name, classification, item_data.id, self.player)
         else:
@@ -645,7 +628,7 @@ class EOSWorld(World):
             "RecruitEvolution": self.options.recruit_sanity_evolution.value,
             "RecruitLongLocations": self.options.recruit_sanity_long_location.value,
             "RecruitPercentageRequired": self.options.recruit_sanity_difficulty.value,
-            "RecruitFriendItems": self.options.recruit_sanity_progressive_friend_items.value,
+            "RecruitProgressiveFriendItems": self.options.recruit_sanity_progressive_friend_items.value,
             "ItemPool": self.options.item_pool.value,
             "TrapWeights": self.options.trap_weights.value,
         }
@@ -653,18 +636,19 @@ class EOSWorld(World):
     def create_items(self) -> None:
         required_items = []
         filler_items_pool = []
+        filler_weights = []
         exclusive_filler_pool = []
+        exclusive_weights = []
         non_unique_trap_items = []
         non_unique_trap_weights = []
         unique_trap_items = []
         unique_trap_weights = []
         instruments = []
-        item_weights = []
+        # item_weights = []
         legendaries_to_add = []
         required_rea_items = []
         useful_rea_items = []
-        conditional_count = 0
-        relics_to_add = 0
+        #conditional_count = 0
         # conditional_item_table = []
 
         precollected = [item.name for item in self.multiworld.precollected_items[self.player]]
@@ -684,7 +668,7 @@ class EOSWorld(World):
         else:
             relics_to_add = self.options.total_shards.value
 
-        self.w_item_frequencies.update({"Relic Fragment Shard": relics_to_add})
+        item_frequencies.update({"Relic Fragment Shard": relics_to_add})
 
         #for _ in range(relics_to_add):
             #required_items.append(
@@ -697,7 +681,7 @@ class EOSWorld(World):
             else:
                 instruments_to_add = self.options.total_instruments.value
 
-            instrument_table = self.w_item_table_by_groups["Instrument"]
+            instrument_table = item_table_by_groups["Instrument"]
             instruments = self.random.sample(sorted(instrument_table), instruments_to_add)
             #for item in instruments:
             #    required_items.append(self.create_item(item, ItemClassification.progression_skip_balancing))
@@ -737,11 +721,11 @@ class EOSWorld(World):
 
             else:
                 if self.options.goal.value == 0:
-                    self.w_item_frequencies.update({"Progressive Recruitment": 2})
+                    item_frequencies.update({"Progressive Recruitment": 2})
                 elif self.options.goal.value == 1 and not self.options.recruit_sanity_long_location.value:
-                    self.w_item_frequencies.update({"Progressive Recruitment": 4})
+                    item_frequencies.update({"Progressive Recruitment": 4})
                 else:
-                    self.w_item_frequencies.update({"Progressive Recruitment": 6})
+                    item_frequencies.update({"Progressive Recruitment": 6})
             if not self.options.recruit_sanity_evolution.value:
                 updated_conditional_filler.append("Progressive Evolution")
                 updated_conditional_filler.append("Progressive Evolution")
@@ -759,13 +743,13 @@ class EOSWorld(World):
                 useful_rea_items.append("Mystery Part")
                 useful_rea_items.append("Secret Slab")
 
-        for item_name in self.w_item_table:
+        for item_name in item_table:
             # if (item_name == "Dark Crater") and (self.options.goal.value == 1):
             # continue
-            if item_name in self.w_item_frequencies:
+            if item_name in item_frequencies:
                 freq = 0
 
-                freq = self.w_item_frequencies.get(item_name, 1)
+                freq = item_frequencies.get(item_name, 1)
                 if item_name == "Progressive Evolution":
                     for _ in range(self.precollected_from_pool.count("Progressive Evolution")):
                         try:
@@ -789,22 +773,22 @@ class EOSWorld(World):
                 if self.options.goal == 1:
                     required_items.append(self.create_item(item_name, ItemClassification.progression))
                 continue
-            elif "Special Dungeons" in self.w_item_table[item_name].group:
+            elif "Special Dungeons" in item_table[item_name].group:
                 if self.options.exclude_special.value:
                     continue
                 else:
                     classification = ItemClassification.progression
                     required_items.append(self.create_item(item_name, classification))
                     continue
-            elif self.w_item_table[item_name].name == "Main Game Unlock":
+            elif item_table[item_name].name == "Main Game Unlock":
                 if not self.options.special_episode_sanity.value or self.options.exclude_special.value:
                     continue
                 else:
                     required_items.append(self.create_item(item_name, ItemClassification.progression))
                     continue
-            elif self.w_item_table[item_name].name in ["Victory"]:
+            elif item_table[item_name].name in ["Victory"]:
                 continue
-            elif "Legendary" in self.w_item_table[item_name].group:
+            elif "Legendary" in item_table[item_name].group:
                 if item_name in legendaries_to_add:
                     if self.options.goal.value == 1 and self.options.recruit_sanity == 1:
                         required_items.append(self.create_item(item_name, ItemClassification.progression))
@@ -815,14 +799,14 @@ class EOSWorld(World):
                     else:
                         continue
 
-            elif "Instrument" in self.w_item_table[item_name].group:
+            elif "Instrument" in item_table[item_name].group:
                 if item_name in instruments:
                     required_items.append(self.create_item(item_name, ItemClassification.progression_skip_balancing))
                 continue
             # TODO: Extraneous code for now, if it's not necessary remove it. Was specifically for Secret Rank.
             # elif "Rank" in item_table[item_name].group:
                 # continue
-            elif "Recruit" in self.w_item_table[item_name].group:
+            elif "Recruit" in item_table[item_name].group:
                 if item_name in required_rea_items:
                     required_items.append(self.create_item(item_name, ItemClassification.progression))
                     continue
@@ -835,42 +819,55 @@ class EOSWorld(World):
                 else:
                     # if it's not in one of those tables I don't think it's one we wanted added into the game
                     continue
-            elif self.w_item_table[item_name].name in conditional_filler_useful_items:
-                conditional_count += 1
+            elif item_table[item_name].name in conditional_filler_useful_items:
+                # conditional_count += 1
                 # conditional_item_table.append(item_name)
                 continue
-            elif self.w_item_table[item_name].classification == ItemClassification.filler:
+            elif item_table[item_name].classification == ItemClassification.filler:
                 if item_name in ["Gold Ribbon"]:
                     continue
-                if "Exclusive" in self.w_item_table[item_name].group:
-                    exclusive_filler_pool.append(self.create_item(item_name, ItemClassification.filler))
-                    continue
-                else:
-                    filler_items_pool.append(self.create_item(item_name, ItemClassification.filler))
+                if item_table[item_name].group[-1] in self.options.item_pool.value:
+                    if "Exclusive" in item_table[item_name].group:
+                        exclusive_filler_pool.append(self.create_item(item_name, ItemClassification.filler))
+                        exclusive_weights.append(item_table[item_name].start_number)
+                        continue
+                    else:
+                        filler_items_pool.append(self.create_item(item_name, ItemClassification.filler))
+                        filler_weights.append(item_table[item_name].start_number)
+                        continue
+
+            elif item_table[item_name].classification == ItemClassification.trap:
+                if "Late" in item_table[item_name].group and self.options.goal.value == 0:
                     continue
 
-            elif self.w_item_table[item_name].classification == ItemClassification.trap:
-                if "Late" in self.w_item_table[item_name].group and self.options.goal.value == 0:
-                    continue
-                elif "Unique" in self.w_item_table[item_name].group:
+                if self.options.trap_weights.value[item_name] != 0:
+                    if "Unique" in item_table[item_name].group:
+                        unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
+                        unique_trap_weights.append(item_table[item_name].start_number)
+                        continue
+                    else:
+                        non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
+                        non_unique_trap_weights.append(item_table[item_name].start_number)
+                        continue
+                elif "Dungeon" in item_table[item_name].group and self.options.trap_weights.value["Dungeon"] != 0:
                     unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
-                    unique_trap_weights.append(item_table[item_name].start_number)
+                    unique_trap_weights.append(self.options.trap_weights.value["Dungeon"])
                     continue
-                else:
+                elif "DungeonTrap" in item_table[item_name].group and self.options.trap_weights.value["DungeonTrap"] != 0:
                     non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
-                    non_unique_trap_weights.append(self.w_item_table[item_name].start_number)
+                    non_unique_trap_weights.append(self.options.trap_weights.value["DungeonTrap"])
                     continue
 
-            elif self.w_item_table[item_name].classification == ItemClassification.progression:
+            elif item_table[item_name].classification == ItemClassification.progression:
                 classification = ItemClassification.progression
-                if (self.options.goal.value == 0) and "LateDungeons" in self.w_item_table[item_name].group:
+                if (self.options.goal.value == 0) and "LateDungeons" in item_table[item_name].group:
                     continue
                     # classification = ItemClassification.useful
 
-                if (self.options.long_location.value == 0) and "RuleDungeons" in self.w_item_table[item_name].group:
+                if (self.options.long_location.value == 0) and "RuleDungeons" in item_table[item_name].group:
                     continue
 
-                if "Aegis" in self.w_item_table[item_name].group:
+                if "Aegis" in item_table[item_name].group:
                     if self.options.goal.value == 0:
                         # classification = ItemClassification.useful
                         continue
@@ -890,7 +887,7 @@ class EOSWorld(World):
                             required_items.append(self.create_item(item_name, classification))
                             continue
 
-                if "SkyPeak" in self.w_item_table[item_name].group:
+                if "SkyPeak" in item_table[item_name].group:
                     if self.options.sky_peak_type.value == 1:
                         if item_name == "Progressive Sky Peak":
                             if self.options.goal.value == 0:
@@ -943,38 +940,43 @@ class EOSWorld(World):
 
         self.multiworld.itempool += required_items
 
-        item_weights += self.w_filler_item_weights
-        for _ in range(4):
-            filler_items_pool += filler_items_pool
-            non_unique_trap_items += non_unique_trap_items
-            item_weights += item_weights
-            non_unique_trap_weights += non_unique_trap_weights
-        filler_items_pool += exclusive_filler_pool
-        item_weights += self.w_exclusive_filler_item_weights
-        all_traps = []
-        all_traps += non_unique_trap_items
-        all_traps += unique_trap_items
-        all_trap_weights = []
-        all_trap_weights += non_unique_trap_weights
-        all_trap_weights += unique_trap_weights
-
+        # filler and trap additions
+        if len(filler_items_pool) == 0:
+            filler_items_pool.append(self.create_item("Empty", ItemClassification.filler))
+            filler_weights.append(20)
+        if len(non_unique_trap_items) == 0:
+            non_unique_trap_items.append(self.create_item("Empty", ItemClassification.trap))
+            non_unique_trap_weights.append(20)
         if self.options.allow_traps.value in [1, 2]:
             filler_items_toadd = math.ceil(remaining * (100 - self.options.trap_percent) / 100)
             traps_toadd = math.floor(remaining * self.options.trap_percent / 100)
-            self.multiworld.itempool += [
-                self.create_item(filler_item.name)
-                for filler_item in self.random.sample(filler_items_pool, filler_items_toadd, counts=item_weights)
-            ]
+        else:
+            filler_items_toadd = remaining
+            traps_toadd = 0
+        # item_weights += filler_weights
+        while len(filler_items_pool) + len(exclusive_filler_pool) < filler_items_toadd:
+            filler_items_pool += filler_items_pool
+            filler_weights += filler_weights
+
+        while len(non_unique_trap_items) + len(unique_trap_items) < traps_toadd:
+            non_unique_trap_items += non_unique_trap_items
+            non_unique_trap_weights += non_unique_trap_weights
+        all_filler = filler_items_pool + exclusive_filler_pool
+        all_filler_weights = filler_weights + exclusive_weights
+        all_traps = non_unique_trap_items + unique_trap_items
+        all_trap_weights = non_unique_trap_weights + unique_trap_weights
+
+        # if we have to add traps, add traps
+        if traps_toadd != 0:
             self.multiworld.itempool += [
                 self.create_item(trap.name)
-                for trap in self.random.sample(all_traps, traps_toadd, counts=all_trap_weights)
+                for trap in self.random.choices(all_traps, weights=all_trap_weights, k=traps_toadd)
             ]
-
-        else:
-            self.multiworld.itempool += [
-                self.create_item(filler_item.name)
-                for filler_item in self.random.sample(filler_items_pool, remaining, counts=item_weights)
-            ]
+        # add whatever filler we need to add
+        self.multiworld.itempool += [
+            self.create_item(filler_item.name)
+            for filler_item in self.random.choices(all_filler, weights=all_filler_weights, k=filler_items_toadd)
+        ]
 
     def set_rules(self) -> None:
         set_rules(self, self.disabled_locations)

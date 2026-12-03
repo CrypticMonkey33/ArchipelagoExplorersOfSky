@@ -474,6 +474,7 @@ class RecruitProgressiveFriendItems(Choice):
     option_all_random = 0
     option_progressive = 1
 
+
 class ItemPool(OptionSet):
     """This allows you to chose which categories of items you want as filler items
     Useful food: Includes food items that restore stamina as well as max elixers and useful berries
@@ -493,10 +494,12 @@ class ItemPool(OptionSet):
     Money: Includes money into the pool as filler items
     Misc items: A bunch of smaller category of items such as recycle, prize tickets and other small event items
     Box: This includes a lot of other items from all categories however all hidden in boxes
+    *** If the list is empty, all filler slots will be filled with an "empty" item
     """
     display_name = "Item pool"
     default = ["Useful food", "Filler food", "Vitamis and gummies", "Useful seeds", "Filler seeds", "Useful orbs", "Filler orbs", "Useful TMs", "Filler TMs", "Lookalike", "Useful held items", "Filler held items", "Evolution items", "Throw items", "Money", "Misc items", "Box"]
     valid_keys = ["Useful food", "Filler food", "Vitamis and gummies", "Useful seeds", "Filler seeds", "Useful orbs", "Filler orbs", "Useful TMs", "Filler TMs", "Lookalike", "Useful held items", "Filler held items", "Evolution items", "Throw items", "Money", "Misc items", "Box"]
+
 
 class TrapWeights(OptionCounter):
     """Lets you change trap weights and chose which ones are in the item pool
@@ -507,12 +510,14 @@ class TrapWeights(OptionCounter):
     Poké x-1000: makes you lose 1000 Poké from your inventory
     Dungeon: Includes multiple lookalike dungeons in to the pool (the weight will be split between them)
     DungeonTrap: Includes a bunch of smaller traps that can occur during a dungeon (the weight will be split between them)
+    *** If all trap weights are set to 0 and the trap percentage option is non-zero,
+        "empty" items will be placed in the trap slots instead
     """
     display_name = "Trap Weights"
     min = 0
     max = 100
     default = {
-        "Inspiration Strikes!" : 20,
+        "Inspiration Strikes!": 20,
         "Get Unowned!": 20,
         "Nap Time!": 20,
         "Sentry Duty!": 20,
@@ -521,7 +526,6 @@ class TrapWeights(OptionCounter):
         "Dungeon": 20,
         "DungeonTrap": 20
     }
-
 
 
 @dataclass
@@ -624,7 +628,7 @@ option_name_to_value_dict = {
             "RecruitEvolution": "recruit_sanity_evolution",
             "RecruitLongLocations": "recruit_sanity_long_location",
             "RecruitPercentageRequired": "recruit_sanity_difficulty",
-            "RecruitFriendItems": "recruit_sanity_progressive_friend_items",
+            "RecruitProgressiveFriendItems": "recruit_sanity_progressive_friend_items",
             # "RecruitProgressiveEvolution": "recruit_sanity_progressive_evolution",
             "RecruitmentSensor": "recruit_sensor",
             "ItemPool": "item_pool",
