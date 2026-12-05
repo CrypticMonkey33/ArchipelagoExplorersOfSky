@@ -359,24 +359,30 @@ class EOSWorld(World):
                     "Master ★★★ Rank": 11,
                     "Guildmaster Rank": 12,
                 }
-                if rank_toid_dict[location.name] > self.options.max_rank:
+
+                # if dialga is the goal, we can't add master star rank+
+                if self.options.goal.value == 0 and rank_toid_dict[location.name] > 8:
+                    self.excluded_locations += 1
+                    continue
+
+                    # late_dungeon = EOSLocation(self.player, location.name, location.id, late_dungeons_region)
+                    # late_dungeon.progress_type = LocationProgressType.EXCLUDED
+                    # self.excluded_tag_amount += 1
+                    # late_dungeons_region.locations.append(late_dungeon)
+                elif self.options.max_rank < rank_toid_dict[location.name] <= 8:
                     # self.excluded_locations += 1
                     # continue
                     early_dungeon = EOSLocation(self.player, location.name, location.id, early_dungeons_region)
                     early_dungeon.progress_type = LocationProgressType.EXCLUDED
                     self.excluded_tag_amount += 1
                     early_dungeons_region.locations.append(early_dungeon)
-
-                # if dialga is the goal, we can't add master star rank+
-                elif self.options.goal.value == 0 and rank_toid_dict[location.name] > 8:
+                elif self.options.max_rank < rank_toid_dict[location.name] > 8:
                     # self.excluded_locations += 1
                     # continue
-
                     late_dungeon = EOSLocation(self.player, location.name, location.id, late_dungeons_region)
                     late_dungeon.progress_type = LocationProgressType.EXCLUDED
                     self.excluded_tag_amount += 1
                     late_dungeons_region.locations.append(late_dungeon)
-
                 elif rank_toid_dict[location.name] <= 8:
                     early_dungeons_region.locations.append(
                         EOSLocation(self.player, location.name, location.id, early_dungeons_region)
@@ -487,7 +493,9 @@ class EOSWorld(World):
             elif location.classification == "BossDungeonComplete":
                 location_data = EOSLocation(self.player, location.name, location.id, end_game_region)
                 if location.name == "Dark Crater" and self.options.goal.value == 0:
-                    location_data.progress_type = LocationProgressType.EXCLUDED
+                    self.excluded_locations += 1
+                    continue
+                    # location_data.progress_type = LocationProgressType.EXCLUDED
 
                 end_game_region.locations.append(location_data)
                 if (self.options.goal.value == 1) and ("Mission" in location.group):
@@ -539,10 +547,12 @@ class EOSWorld(World):
 
             elif location.classification in "OptionalSubX":
                 if self.options.long_location.value == 0:
-                    new_location = EOSLocation(self.player, location.name, location.id, rule_dungeons_region)
-                    new_location.progress_type = LocationProgressType.EXCLUDED
-                    self.excluded_tag_amount += 1
-                    rule_dungeons_region.locations.append(new_location)
+                    self.excluded_locations += 1
+                    continue
+                    # new_location = EOSLocation(self.player, location.name, location.id, rule_dungeons_region)
+                    # new_location.progress_type = LocationProgressType.EXCLUDED
+                    # self.excluded_tag_amount += 1
+                    # rule_dungeons_region.locations.append(new_location)
                 else:
                     rule_dungeons_region.locations.append(EOSLocation(self.player, location.name, location.id,
                                                             rule_dungeons_region))
@@ -923,21 +933,30 @@ class EOSWorld(World):
 
         remaining = (
             len(eos_location_table)
-            + self.extra_locations_added
+            + self.extra_locations_added  # any missions we add
             - len(required_items)
             # - conditional_count
-            - 1
-            - self.excluded_locations
-        )  # subtracting 1 for the event check
+            - 1  # subtracting 1 for the event check since it can't have an item
+            - self.excluded_locations  # any generic locations that we get rid of
+        )
+        items_added = 0
+        # If we have 18 excluded locations to fill and 20 remainings spots then 2 would already be filler,
+        # so we have 16 locations that need to be filler from the conditional list so
+        # excluded - (remaining - excluded) = 2x excluded - remaining need to be filler
+        conditional_filler_needed = 2 * self.excluded_tag_amount - remaining
         for i in range(len(updated_conditional_filler)):
-            if (i <= (self.excluded_tag_amount - remaining)) and (remaining < self.excluded_tag_amount):
+            if remaining - items_added < 1:
+                continue
+
+            if i <= conditional_filler_needed:
                 required_items.append(self.create_item(updated_conditional_filler[i], ItemClassification.filler))
             else:
                 required_items.append(self.create_item(updated_conditional_filler[i], ItemClassification.useful))
-            remaining -= 1
-
+            items_added += 1
+        remaining -= items_added
         self.multiworld.itempool += required_items
-
+        if remaining == 0:
+            return
         # filler and trap additions
         if len(filler_items_pool) == 0:
             filler_items_pool.append(self.create_item("Empty", ItemClassification.filler))

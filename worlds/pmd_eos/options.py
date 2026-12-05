@@ -405,7 +405,8 @@ class MoveShortcutMenu(DefaultOnToggle):
 
 class MaxRequiredRank(Choice):
     """What is the maximum required rank you want to be logically necessary
-    If your goal is dialga and your max rank is above master rank, your max will be set to master rank"""
+    If your goal is dialga and your max rank is above master rank, your max will be set to master rank
+    Ranks will still be included in your game, just any logically collectable ones will be forced filler"""
 
     display_name = "Max Required Rank"
     option_disabled = 0

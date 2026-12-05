@@ -2353,12 +2353,11 @@ def subx_rules(world, player):
         if world.options.goal.value == 0 and item.flag_definition in [
             "Recycle Shop Dungeon #4",
             "Recycle Shop Dungeon #5",
+            "Bag Upgrade 5",
         ]:
             continue
-        if world.options.goal.value == 0 and item.flag_definition == "Bag Upgrade 5":
+        if world.options.long_location.value == 0 and item.classification in ["OptionalSubX"]:
             continue
-        # if world.options.long_location.value == 0 and item.classification in ["OptionalSubX"]:
-        #   continue
         if item.classification == "Rank":
             rank_toid_dict = {
                 "Bronze Rank": 1,
@@ -2374,11 +2373,12 @@ def subx_rules(world, player):
                 "Master ★★★ Rank": 11,
                 "Guildmaster Rank": 12,
             }
-            if rank_toid_dict[item.flag_definition] > world.options.max_rank:
-                continue
-            # if dialga is the goal, we can't add master star rank+
             if world.options.goal.value == 0 and rank_toid_dict[item.flag_definition] > 8:
                 continue
+            # if rank_toid_dict[item.flag_definition] > world.options.max_rank:
+                # continue
+            # if dialga is the goal, we can't add master star rank+
+
         if (
             (special_episode_sanity_no_exclusion(world, player))
             and item.classification in ["Free", "ShopItem"]
