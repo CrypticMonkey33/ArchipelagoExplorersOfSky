@@ -12,13 +12,26 @@ from NetUtils import ClientStatus
 from worlds._bizhawk.client import BizHawkClient
 
 from .death_messages import death_message_list, death_message_weights
-from .items import item_table_by_groups, item_table_by_id, lootbox_table
+from .items import item_table_by_groups, item_table_by_id, lootbox_table, item_table
 from .locations import location_dict_by_start_id, location_dict_by_id, rea_start_id
 
 if TYPE_CHECKING:
     from worlds._bizhawk.context import BizHawkClientContext
 
 game_version = "v0.3.3.6"
+
+
+def count_from_list(ctx: "BizHawkClientContext", item_name: str, item_group: str = "") -> int:
+    count = 0
+    item_ids = [network_item.item for network_item in ctx.items_received]
+    if item_group:
+        items_in_group = item_table_by_groups[item_group]
+        for item_name in items_in_group:
+            count += item_ids.count(item_table[item_name].id)
+        return count
+    else:
+        count = item_ids.count(item_table[item_name].id)
+        return count
 
 
 class EoSClient(BizHawkClient):
@@ -34,32 +47,34 @@ class EoSClient(BizHawkClient):
     player_name: str | None
     checked_dungeon_flags: dict[int, list] = {}
     checked_general_flags: dict[int, list] = {}
-    checked_pokemon_flags: dict[int, list] = {}
+    checked_pokemon_flags: list[int] = []
     ram_mem_domain = "Main RAM"
     goal_complete = False
-    bag_given = False
     # Macguffins = relic fragment shards
-    macguffins_collected = 0
     macguffin_unlock_amount = 0
     instruments_collected = 0
     required_instruments = 0
-    # spinda_events = 0
-    # spinda_drinks = 0
-    skypeaks_open = 0
-    aegis_seals = 0
+    last_skypeak_opened = 0
+    last_aegis_opened = 0
+    last_spinda_checked = 0
+    last_spinda_event_checked = 0
     dialga_complete = False
     # item_boxes_collected: list[ItemData] = []
     random: Random = Random()
     outside_deathlink = 0
     deathlink_sender = ""
     deathlink_message: str = ""
-    item_box_count = 0
+    item_box_ptr = 0
     hint_loc: list = []
     hints_hinted: list[int] = []
     client_version = game_version
     hint_issue = False
-    prog_recruit = 0
-    prog_evolution = 0
+    last_prog_recruit = 0
+    last_prog_evolution = 0
+    item_boxes_collected: list[dict] = []
+    legendaries_recruited: list[dict] = []
+    send_next_box = False
+    uninitialized = True
 
     def __init__(self) -> None:
         super().__init__()
@@ -109,9 +124,7 @@ class EoSClient(BizHawkClient):
         name_bytes = (await bizhawk.read(ctx.bizhawk_ctx, [(0x3DE000, 16, self.ram_mem_domain)]))[0]
         name = bytes([byte for byte in name_bytes if byte != 0]).decode("cp1252")
 
-        # NEED TO UPDATE THIS
         self.player_name = name
-        # self.macguffin_unlock_amount = ctx.slot_data["ShardFragmentAmount"]
 
         for i in range(25):
             self.checked_dungeon_flags[i] = []
@@ -157,7 +170,7 @@ class EoSClient(BizHawkClient):
             ctx.bizhawk_ctx, [((int.from_bytes(adventure_log[0], "little") & 0xFFFFFF) + 0x44, 62, self.ram_mem_domain)]
         )
         for dex_num in range(pokedex_size):
-            pokedex_list.append((int.from_bytes(joined_flag_byte[0], "little") & (1 << (dex_num))) != 0)
+            pokedex_list.append((int.from_bytes(joined_flag_byte[0], "little") & (1 << dex_num)) != 0)
         return pokedex_list
 
     async def game_watcher(self, ctx: "BizHawkClientContext") -> None:
@@ -212,85 +225,8 @@ class EoSClient(BizHawkClient):
                     + self.client_version
                 )
                 self.seed_verify = True
-            # if 310 not in ctx.locations_info:
-            #    await ctx.send_msgs(
-            #        [{
-            #            "cmd": "LocationScouts",
-            #            "locations": [310, 311, 312, 313, 314, 315, 316, 317, 318, 319]
-            #        }]
-            #    )
-            if (self.player_name + "GenericStorage") not in ctx.stored_data:
-                await ctx.send_msgs(
-                    [
-                        {
-                            "cmd": "Set",
-                            "key": self.player_name + "Item Boxes Collected",
-                            "default": {0: []},
-                            "want_reply": True,
-                            "operations": [{"operation": "default", "value": {0: []}}],
-                        },
-                        {
-                            "cmd": "Set",
-                            "key": self.player_name + "Legendaries Recruited",
-                            "default": {0: []},
-                            "want_reply": True,
-                            "operations": [{"operation": "default", "value": {0: []}}],
-                        },
-                        {
-                            "cmd": "Set",
-                            "key": self.player_name + "Hinted Hints",
-                            "default": {0: []},
-                            "want_reply": True,
-                            "operations": [{"operation": "default", "value": {0: []}}],
-                        },
-                        {
-                            "cmd": "Set",
-                            "key": self.player_name + "GenericStorage",
-                            "default": {
-                                "goal_complete": False,
-                                "bag_given": False,
-                                "macguffins_collected": 0,
-                                "macguffin_unlock_amount": 0,
-                                "instruments_collected": 0,
-                                "dialga_complete": False,
-                                "skypeaks_open": 0,
-                                "aegis_seals": 0,
-                                "spinda_events": 0,
-                                "spinda_drinks": 0,
-                                "box_number": 0,
-                                "prog_recruit": 0,
-                                "prog_evolution": 0,
-                            },
-                            # TODO: Get rid of all of this client storage and just write it as
-                            #  rereading the list each time. Now added progressive recruit and evo to the list
-                            "want_reply": True,
-                            "operations": [
-                                {
-                                    "operation": "default",
-                                    "value": {
-                                        "goal_complete": False,
-                                        "bag_given": False,
-                                        "macguffins_collected": 0,
-                                        "macguffin_unlock_amount": 0,
-                                        "instruments_collected": 0,
-                                        "dialga_complete": False,
-                                        "skypeaks_open": 0,
-                                        "aegis_seals": 0,
-                                        "spinda_events": 0,
-                                        "spinda_drinks": 0,
-                                        "box_number": 0,
-                                        "prog_recruit": 0,
-                                        "prog_evolution": 0,
-                                    },
-                                }
-                            ],
-                        },
-                    ]
-                )
-                await asyncio.sleep(0.1)
 
-            item_boxes_collected: list[dict] = []
-            legendaries_recruited: list[dict] = []
+            # TODO: Refactor this so these are all finals
             script_vars_values_addr = 0x2AB9EC  # 0x0202AB9EC
             open_list_total_offset = script_vars_values_addr + 0x197  # $DUNGEON_OPEN_LIST
             conquest_list_total_offset = script_vars_values_addr + 0x1F7  # $DUNGEON_CONQUEST_LIST
@@ -331,7 +267,64 @@ class EoSClient(BizHawkClient):
             trans_table = str.maketrans(trans_table)
             trans_table.update({0: 32})
 
-            if not self.hint_loc:
+            if self.uninitialized:
+                # Initialize Item List and Legendary List
+                item_box_ids = [item_data.id for item_data in item_table_by_groups["Item"]]
+                legendary_ids = [item_data.id for item_data in item_table_by_groups["Legendary"]]
+                progressive_recruit_count = 0
+                for item in ctx.items_received:
+                    if item.item in item_box_ids:
+                        item_data = item_table_by_id[item.item]
+                        self.item_boxes_collected += [
+                            {"name": item_data.name, "id": item.item, "memory_offset": item_data.memory_offset}
+                        ]
+                    if item.item in legendary_ids:
+                        item_data = item_table_by_id[item.item]
+                        self.legendaries_recruited += [
+                            {"name": item_data.name, "id": item.item, "memory_offset": item_data.memory_offset}
+                        ]
+                    if item.item == item_table["Progressive Recruitment"].id:
+                        progressive_recruit_count += 1
+                        if progressive_recruit_count == 2:
+                            # Second Progressive Recruit is Friend Bow
+                            new_item_data = item_table["Friend Bow"]
+                            self.item_boxes_collected += [
+                                {"name": new_item_data.name, "id": new_item_data.id,
+                                 "memory_offset": new_item_data.memory_offset}
+                            ]
+                        elif progressive_recruit_count == 3:
+                            # Third Progressive Recruit is Amber Tear
+                            new_item_data = item_table["Amber Tear"]
+                            self.item_boxes_collected += [
+                                {"name": new_item_data.name, "id": new_item_data.id,
+                                 "memory_offset": new_item_data.memory_offset}
+                            ]
+                        elif progressive_recruit_count == 4:
+                            # Fourth Progressive Recruit is Golden Mask
+                            new_item_data = item_table["Golden Mask"]
+                            self.item_boxes_collected += [
+                                {"name": new_item_data.name, "id": new_item_data.id,
+                                 "memory_offset": new_item_data.memory_offset}
+                            ]
+                        elif progressive_recruit_count == 5:
+                            # Fifth Progressive Recruit is Mystery Part
+                            new_item_data = item_table["Mystery Part"]
+                            self.item_boxes_collected += [
+                                {"name": new_item_data.name, "id": new_item_data.id,
+                                 "memory_offset": new_item_data.memory_offset}
+                            ]
+                        elif progressive_recruit_count == 6:
+                            # Sixth Progressive Recruit is Secret Slab
+                            new_item_data = item_table["Secret Slab"]
+                            self.item_boxes_collected += [
+                                {"name": new_item_data.name, "id": new_item_data.id,
+                                 "memory_offset": new_item_data.memory_offset}
+                            ]
+
+                self.last_prog_recruit = progressive_recruit_count
+                self.item_box_ptr = len(ctx.items_received)
+
+                # Initialize hint location list
                 try:
                     self.hint_loc = ctx.slot_data["HintLocationList"]
                     self.logger.info("hint locations correctly initialized")
@@ -340,70 +333,20 @@ class EoSClient(BizHawkClient):
                 except TypeError:
                     self.logger.info("hint locations not initialized. Please tell Cryptic if you see this")
 
-            # if (self.player_name + "Dungeon Missions") in ctx.stored_data:
-            # dungeon_missions_dict = ctx.stored_data[self.player_name + "Dungeon Missions"]
-            # else:
-            #     dungeon_missions_dict = {}
-            #     return
-            # if (self.player_name + "Dungeon Outlaws") in ctx.stored_data:
-            #     dungeon_outlaws_dict = ctx.stored_data[self.player_name + "Dungeon Outlaws"]
-            # else:
-            #     dungeon_outlaws_dict = {}
-            #     return
-            if (self.player_name + "Item Boxes Collected") in ctx.stored_data:
-                item_boxes_collected = ctx.stored_data[self.player_name + "Item Boxes Collected"]["0"]
-            else:
-                item_boxes_collected = []
-                return
-            if (self.player_name + "Legendaries Recruited") in ctx.stored_data:
-                legendaries_recruited = ctx.stored_data[self.player_name + "Legendaries Recruited"]["0"]
-            else:
-                legendaries_recruited = []
-                return
-            if (self.player_name + "Hinted Hints") in ctx.stored_data:
-                self.hints_hinted = ctx.stored_data[self.player_name + "Hinted Hints"]["0"]
-            else:
-                self.hints_hinted = []
-                return
-            if (self.player_name + "GenericStorage") in ctx.stored_data:
-                stored = ctx.stored_data[self.player_name + "GenericStorage"]
-                self.goal_complete = max(stored["goal_complete"], self.goal_complete)
-                self.bag_given = max(stored["bag_given"], self.bag_given)
-                self.macguffins_collected = max(stored["macguffins_collected"], self.macguffins_collected)
-                self.macguffin_unlock_amount = max(stored["macguffin_unlock_amount"], self.macguffin_unlock_amount)
-                # self.required_instruments = max(stored["required_instruments"], self.required_instruments)
-                self.instruments_collected = max(stored["instruments_collected"], self.instruments_collected)
-                self.dialga_complete = max(stored["dialga_complete"], self.dialga_complete)
-                self.skypeaks_open = max(stored["skypeaks_open"], self.skypeaks_open)
-                self.aegis_seals = max(stored["aegis_seals"], self.aegis_seals)
-                # self.spinda_events = max(stored["spinda_events"], self.spinda_events)
-                # self.spinda_drinks = max(stored["spinda_drinks"], self.spinda_drinks)
-                self.item_box_count = max(stored["box_number"], self.item_box_count)
-                self.prog_recruit = max(stored["prog_recruit"], self.prog_recruit)
-                self.prog_evolution = max(stored["prog_evolution"], self.prog_evolution)
-
-            else:
-                return
-
-            if ctx.slot_data:
-                if "Deathlink" in ctx.slot_data:
-                    if ("DeathLink" not in ctx.tags) and ctx.slot_data["Deathlink"]:
-                        await ctx.update_death_link(True)
-                    elif ("DeathLink" in ctx.tags) and not ctx.slot_data["Deathlink"]:
-                        await ctx.update_death_link(False)
-                else:
-                    return
-
-            if not self.required_instruments or self.required_instruments == 0:
+                # Initialize general variables:
                 self.required_instruments = ctx.slot_data["RequiredInstruments"]
+                self.macguffin_unlock_amount = ctx.slot_data["ShardFragmentAmount"]
 
-            # if not ctx.locations_info:
-            #    await (ctx.send_msgs(
-            #        [
-            #            {"cmd": "LocationScouts",
-            #             "locations": self.hint_loc,
-            #             "create_as_hint": 0
-            #             }]))
+                # Initialize Deathlink the first pass
+                if ctx.slot_data:
+                    if "Deathlink" in ctx.slot_data:
+                        if ("DeathLink" not in ctx.tags) and ctx.slot_data["Deathlink"]:
+                            await ctx.update_death_link(True)
+                        elif ("DeathLink" in ctx.tags) and not ctx.slot_data["Deathlink"]:
+                            await ctx.update_death_link(False)
+                    else:
+                        pass
+                self.uninitialized = False
 
             # read the open and conquest lists with the offsets we found
             read_state = await bizhawk.read(
@@ -470,25 +413,22 @@ class EoSClient(BizHawkClient):
             if not is_running:
                 return
 
-            if self.macguffin_unlock_amount == 0:
-                self.macguffin_unlock_amount = ctx.slot_data["ShardFragmentAmount"]
-
             # read the state of the dungeon lists
             open_list: array.array[int] = array.array("i", list(read_state[1]))
             conquest_list: array.array[int] = array.array("i", list(read_state[0]))
-            #scenario_balance_byte = array.array("i", list(read_state[2])) # unused
+            # scenario_balance_byte = array.array("i", list(read_state[2])) # unused
             performance_progress_bitfield: array.array[int] = array.array("i", list(read_state[3]))
             scenario_subx_bitfield: array.array[int] = array.array("i", list(read_state[4]))
             received_index = int.from_bytes(read_state[5])
             special_episode_bitfield = int.from_bytes(read_state[7])
             scenario_main_bitfield_list: array.array[int] = array.array("i", list(read_state[8]))
-            #item_backup_bytes: array.array[int] = array.array("i", list(read_state[9])) # unused
+            # item_backup_bytes: array.array[int] = array.array("i", list(read_state[9])) # unused
             scenario_talk_bitfield_248_list = int.from_bytes(read_state[10])
             event_local_num = int.from_bytes(read_state[12])
             # dungeon_enter_index = int.from_bytes(read_state[11], "little") # unused
             # deathlink_receiver_bit = int.from_bytes(read_state[13]) # unused
             deathlink_sender_bit = int.from_bytes(read_state[14])
-            deathlink_message_from_sky = ""
+            # deathlink_message_from_sky = ""
             # deathlink_ally_death_message = read_state[16].decode("cp1252")
             # deathlink_ally_name = read_state[17].decode("cp1252")
             hintable_items = array.array("i", list(read_state[18]))
@@ -504,7 +444,6 @@ class EoSClient(BizHawkClient):
             recycle_amount = int.from_bytes(read_state[27], "little")
             pelipper_received_counter = int.from_bytes(read_state[28], "little")
             dungeon_traps_bitfield = int.from_bytes(read_state[29])
-            sky_peaks_ram = int.from_bytes(read_state[30])  # , "little")
             legendaries_recruited_amount = int.from_bytes(read_state[31])
 
             # Loop for receiving items.
@@ -512,53 +451,40 @@ class EoSClient(BizHawkClient):
                 # get the item data from our item table
                 item_data = item_table_by_id[ctx.items_received[received_index + i].item]
                 if "SkyPeak" in item_data.group:
-                    item_memory_offset = 0
                     if ctx.slot_data["SkyPeakType"] == 1:  # progressive
-                        if self.skypeaks_open >= 11:
-                            self.logger.info("Max Sky Peaks reached, not sending any more to rom")
-                        elif sky_peaks_ram == self.skypeaks_open:
-                            self.skypeaks_open += 1
-                            sky_peaks_ram += 1
-                            self.logger.info(
-                                "The Sky Peak count from AP is "
-                                + str(self.skypeaks_open)
-                                + "\nAnd the Sky Peaks written to the ROM should now be: "
-                                + str(sky_peaks_ram)
-                            )
-                        elif sky_peaks_ram > self.skypeaks_open:
-                            # uhhhh I don't know how this could happen? Also what do I do????
-                            old_sky_peaks = self.skypeaks_open
-                            rom_old_sky = sky_peaks_ram
-                            self.skypeaks_open = sky_peaks_ram
-                            self.skypeaks_open += 1
-                            sky_peaks_ram += 1
-                            self.logger.info(
-                                "Something Weird Happened Please tell Cryptic if you see this "
-                                "\nThe Sky Peak count from AP was "
-                                + str(old_sky_peaks)
-                                + "\nAnd the Sky Peaks read from the rom was: "
-                                + str(rom_old_sky)
-                                + "\nThe Sky Peak count from AP is "
-                                + str(self.skypeaks_open)
-                                + "\nAnd the Sky Peaks written to the ROM should now be: "
-                                + str(sky_peaks_ram)
-                            )
-                        else:
-                            sky_peaks_ram += 1
-                            self.logger.info(
-                                "The Rom decided to be lower than the AP count probably due to save states "
-                                "\nThe Sky Peak count from AP is "
-                                + str(self.skypeaks_open)
-                                + "\nAnd the Sky Peaks written to the ROM should now be: "
-                                + str(sky_peaks_ram)
-                            )
-
+                        skypeaks_open = count_from_list(ctx, "Progressive Sky Peak")
+                        for j in range(skypeaks_open - self.last_skypeak_opened):
+                            item_memory_offset = 0x6E + j + self.last_skypeak_opened
+                            sig_digit = item_memory_offset // 8
+                            non_sig_digit = item_memory_offset % 8
+                            if ((open_list[sig_digit] >> non_sig_digit) & 1) == 0:
+                                # Since we are writing bytes, we need to add the bit to the specific byte
+                                write_byte = open_list[sig_digit] | (1 << non_sig_digit)
+                                open_list[sig_digit] = write_byte
+                                await bizhawk.write(
+                                    ctx.bizhawk_ctx,
+                                    [
+                                        (open_list_total_offset + sig_digit, int.to_bytes(write_byte),
+                                         self.ram_mem_domain),
+                                    ],
+                                )
+                        self.last_skypeak_opened = skypeaks_open
                         # self.skypeaks_open += 1
-                        item_memory_offset = 0x6E + sky_peaks_ram
+
                     elif ctx.slot_data["SkyPeakType"] == 2:  # all random
                         item_memory_offset = item_data.memory_offset
-                        # Since our open list is a byte array and our memory offset is bit based
-                        # We have to grab our significant byte digits
+                        sig_digit = item_memory_offset // 8
+                        non_sig_digit = item_memory_offset % 8
+                        if ((open_list[sig_digit] >> non_sig_digit) & 1) == 0:
+                            # Since we are writing bytes, we need to add the bit to the specific byte
+                            write_byte = open_list[sig_digit] | (1 << non_sig_digit)
+                            open_list[sig_digit] = write_byte
+                            await bizhawk.write(
+                                ctx.bizhawk_ctx,
+                                [
+                                    (open_list_total_offset + sig_digit, int.to_bytes(write_byte), self.ram_mem_domain),
+                                ],
+                            )
 
                     elif ctx.slot_data["SkyPeakType"] == 3:  # open all
                         for m in range(10):
@@ -582,32 +508,9 @@ class EoSClient(BizHawkClient):
 
                         await self.update_received_items(ctx, received_items_offset, received_index, i)
                         continue
-                    if item_data != 0:
-                        sig_digit = item_memory_offset // 8
-                        non_sig_digit = item_memory_offset % 8
-                        if ((open_list[sig_digit] >> non_sig_digit) & 1) == 0:
-                            # Since we are writing bytes, we need to add the bit to the specific byte
-                            write_byte = open_list[sig_digit] | (1 << non_sig_digit)
-                            open_list[sig_digit] = write_byte
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (open_list_total_offset + sig_digit, int.to_bytes(write_byte), self.ram_mem_domain),
-                                    (sky_peaks_offset, int.to_bytes(sky_peaks_ram), self.ram_mem_domain),
-                                ],
-                            )
 
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
-                    await ctx.send_msgs(
-                        [
-                            {
-                                "cmd": "Set",
-                                "key": self.player_name + "GenericStorage",
-                                "want_reply": True,
-                                "operations": [{"operation": "update", "value": {"skypeaks_open": self.skypeaks_open}}],
-                            }
-                        ]
-                    )
+
                     await asyncio.sleep(0.1)
 
                 elif item_data.name == "Main Game Unlock":
@@ -791,16 +694,6 @@ class EoSClient(BizHawkClient):
 
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
                 elif "Recruit" in item_data.group:
-                    # TODO: Remove this code if it is no longer necessary
-                    # if item_data.name == "Recruit Evolution":
-                    #    write_byte = performance_progress_bitfield[0] | (0x1 << 6)
-                    #    performance_progress_bitfield[0] = write_byte
-                    #    await bizhawk.write(
-                    #        ctx.bizhawk_ctx,
-                    #        [
-                    #           (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
-                    #       ],
-                    #   )
                     if item_data.name == "Recruitment":
                         write_byte = performance_progress_bitfield[0] | (0x1 << 5)
                         performance_progress_bitfield[0] = write_byte
@@ -819,206 +712,98 @@ class EoSClient(BizHawkClient):
                                 (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
                             ],
                         )
-                    # TODO: Remove this code if it is no longer necessary
-                    # elif item_data.name == "Hero Evolution":
-                    #    write_byte = performance_progress_bitfield[1] | (0x1 << 2)
-                    #    performance_progress_bitfield[1] = write_byte
-                    #    await bizhawk.write(
-                    #        ctx.bizhawk_ctx,
-                    #        [
-                    #            (performance_progress_offset + 0x1, int.to_bytes(write_byte), self.ram_mem_domain),
-                    #        ],
-                    #    )
                     elif item_data.name == "Progressive Evolution":
-                        if self.prog_evolution == 0:
-                            self.prog_evolution += 1
-                            write_byte = performance_progress_bitfield[0] | (0x1 << 6)
-                            performance_progress_bitfield[0] = write_byte
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
-                                ],
-                            )
-                        else:
-                            write_byte = performance_progress_bitfield[1] | (0x1 << 2)
-                            performance_progress_bitfield[1] = write_byte
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (performance_progress_offset + 0x1, int.to_bytes(write_byte), self.ram_mem_domain),
-                                ],
-                            )
-                    elif item_data.name == "Progressive Recruitment":
-                        item_data = item_table_by_id[ctx.items_received[received_index + i].item]
-                        item_memory_offset = 0
-                        if self.prog_recruit >= 6:
-                            self.logger.info("Max Recruit reached, not sending any more to rom")
-                        elif self.prog_recruit == 0:
-                            self.prog_recruit += 1
-                            write_byte = performance_progress_bitfield[0] | (0x1 << 5)
-                            performance_progress_bitfield[0] = write_byte
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
-                                ],
-                            )
-                        elif self.prog_recruit == 1:
-                            self.prog_recruit += 1
-                            write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                            performance_progress_bitfield[4] = write_byte
-                            write_byte2 = [0x35 % 256, 0x35 // 256]
-                            scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                    (
-                                        item_backup_offset + 0x2,
-                                        int.to_bytes(0, byteorder="little", length=2),
-                                        self.ram_mem_domain,
-                                    ),
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                    (
-                                        scenario_talk_bitfield_offset + 0x1F,
-                                        int.to_bytes(scenario_talk_bitfield_248_list),
-                                        self.ram_mem_domain,
-                                    ),
-                                ],
-                            )
-                            await asyncio.sleep(0.1)
-                        elif self.prog_recruit == 2:
-                            self.prog_recruit += 1
-                            write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                            performance_progress_bitfield[4] = write_byte
-                            write_byte2 = [0x3A % 256, 0x3A // 256]
-                            scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                    (
-                                        item_backup_offset + 0x2,
-                                        int.to_bytes(0, byteorder="little", length=2),
-                                        self.ram_mem_domain,
-                                    ),
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                    (
-                                        scenario_talk_bitfield_offset + 0x1F,
-                                        int.to_bytes(scenario_talk_bitfield_248_list),
-                                        self.ram_mem_domain,
-                                    ),
-                                ],
-                            )
-                            await asyncio.sleep(0.1)
-                        elif self.prog_recruit == 3:
-                            self.prog_recruit += 1
-                            write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                            performance_progress_bitfield[4] = write_byte
-                            write_byte2 = [0x39 % 256, 0x39 // 256]
-                            scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                    (
-                                        item_backup_offset + 0x2,
-                                        int.to_bytes(0, byteorder="little", length=2),
-                                        self.ram_mem_domain,
-                                    ),
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                    (
-                                        scenario_talk_bitfield_offset + 0x1F,
-                                        int.to_bytes(scenario_talk_bitfield_248_list),
-                                        self.ram_mem_domain,
-                                    ),
-                                ],
-                            )
-                            await asyncio.sleep(0.1)
-                        elif self.prog_recruit == 4:
-                            self.prog_recruit += 1
-                            write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                            performance_progress_bitfield[4] = write_byte
-                            write_byte2 = [0xAD % 256, 0xAD // 256]
-                            scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                    (
-                                        item_backup_offset + 0x2,
-                                        int.to_bytes(0, byteorder="little", length=2),
-                                        self.ram_mem_domain,
-                                    ),
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                    (
-                                        scenario_talk_bitfield_offset + 0x1F,
-                                        int.to_bytes(scenario_talk_bitfield_248_list),
-                                        self.ram_mem_domain,
-                                    ),
-                                ],
-                            )
-                            await asyncio.sleep(0.1)
-                        elif self.prog_recruit == 5:
-                            self.prog_recruit += 1
-                            write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                            performance_progress_bitfield[4] = write_byte
-                            write_byte2 = [0xAE % 256, 0xAE // 256]
-                            scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                            await bizhawk.write(
-                                ctx.bizhawk_ctx,
-                                [
-                                    (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                    (
-                                        item_backup_offset + 0x2,
-                                        int.to_bytes(0, byteorder="little", length=2),
-                                        self.ram_mem_domain,
-                                    ),
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                    (
-                                        scenario_talk_bitfield_offset + 0x1F,
-                                        int.to_bytes(scenario_talk_bitfield_248_list),
-                                        self.ram_mem_domain,
-                                    ),
-                                ],
-                            )
-                            await asyncio.sleep(0.1)
+                        prog_evolution = count_from_list(ctx, item_data.name)
+                        for j in range(prog_evolution - self.last_prog_evolution):
+                            if j + self.last_prog_evolution == 0:
+                                write_byte = performance_progress_bitfield[0] | (0x1 << 6)
+                                performance_progress_bitfield[0] = write_byte
+                                await bizhawk.write(
+                                    ctx.bizhawk_ctx,
+                                    [
+                                        (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    ],
+                                )
+                            else:
+                                write_byte = performance_progress_bitfield[1] | (0x1 << 2)
+                                performance_progress_bitfield[1] = write_byte
+                                await bizhawk.write(
+                                    ctx.bizhawk_ctx,
+                                    [
+                                        (performance_progress_offset + 0x1, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    ],
+                                )
+                        self.last_prog_evolution = prog_evolution
 
-                        # TODO: I don't know why this was in here or what it is doing so I commented it out
-                        # await self.update_received_items(ctx, received_items_offset, received_index, i)
-                        # [
-                        #    {
-                        #        "cmd": "Set",
-                        #        "key": self.player_name + "GenericStorage",
-                        #        "want_reply": True,
-                        #        "operations": [{"operation": "update", "value": {"prog_recruit": self.prog_recruit}}],
-                        #    }
-                        #  ]
-                    # TODO: Tails what the actual heck is this? Why are you sending items outside my item sending thing?
+                    elif item_data.name == "Progressive Recruitment":
+                        prog_recruit_count = count_from_list(ctx, item_data.name)
+                        if prog_recruit_count - self.last_prog_recruit < 1:
+                            continue
+                        # add the progressive recruit items based on the ones we haven't yet added
+                        for j in range(prog_recruit_count - self.last_prog_recruit):
+                            prog_recruit = j + self.last_prog_recruit + 1  # adding 1 to make it 1 indexed
+                            if prog_recruit >= 7:
+                                self.logger.info("Max Recruit reached, not sending any more to rom")
+                            elif prog_recruit == 1:
+                                # First progressive Recruit is the ability to Recruit (Recruitment)
+                                write_byte = performance_progress_bitfield[0] | (0x1 << 5)
+                                performance_progress_bitfield[0] = write_byte
+                                await bizhawk.write(
+                                    ctx.bizhawk_ctx,
+                                    [
+                                        (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    ],
+                                )
+                            elif prog_recruit == 2:
+                                # Second Progressive Recruit is Friend Bow
+                                new_item_data = item_table["Friend Bow"]
+                                self.item_boxes_collected += [
+                                    {"name": new_item_data.name, "id": new_item_data.id,
+                                     "memory_offset": new_item_data.memory_offset}
+                                ]
+                                self.item_box_ptr = received_index + i
+                            elif prog_recruit == 3:
+                                # Third Progressive Recruit is Amber Tear
+                                new_item_data = item_table["Amber Tear"]
+                                self.item_boxes_collected += [
+                                    {"name": new_item_data.name, "id": new_item_data.id,
+                                     "memory_offset": new_item_data.memory_offset}
+                                ]
+                                self.item_box_ptr = received_index + i
+                            elif prog_recruit == 4:
+                                # Fourth Progressive Recruit is Golden Mask
+                                new_item_data = item_table["Golden Mask"]
+                                self.item_boxes_collected += [
+                                    {"name": new_item_data.name, "id": new_item_data.id,
+                                     "memory_offset": new_item_data.memory_offset}
+                                ]
+                                self.item_box_ptr = received_index + i
+                            elif prog_recruit == 5:
+                                # Fifth Progressive Recruit is Mystery Part
+                                new_item_data = item_table["Mystery Part"]
+                                self.item_boxes_collected += [
+                                    {"name": new_item_data.name, "id": new_item_data.id,
+                                     "memory_offset": new_item_data.memory_offset}
+                                ]
+                                self.item_box_ptr = received_index + i
+                            elif prog_recruit == 6:
+                                # Sixth Progressive Recruit is Secret Slab
+                                new_item_data = item_table["Secret Slab"]
+                                self.item_boxes_collected += [
+                                    {"name": new_item_data.name, "id": new_item_data.id,
+                                     "memory_offset": new_item_data.memory_offset}
+                                ]
+                                self.item_box_ptr = received_index + i
+
+                        self.last_prog_recruit = prog_recruit_count
+
                     else:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-                        write_byte2 = [item_data.memory_offset % 256, item_data.memory_offset // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (
-                                    item_backup_offset + 0x2,
-                                    int.to_bytes(0, byteorder="little", length=2),
-                                    self.ram_mem_domain,
-                                ),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
+                        self.item_boxes_collected += [
+                            {"name": item_data.name, "id": item_data.id, "memory_offset": item_data.memory_offset}
+                        ]
+                        self.item_box_ptr = received_index + i
                         await asyncio.sleep(0.1)
+
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
                 elif "Money" in item_data.group:
                     if item_data.classification == ItemClassification.trap:
@@ -1064,12 +849,7 @@ class EoSClient(BizHawkClient):
                         await self.update_received_items(ctx, received_items_offset, received_index, i)
                 elif "Macguffin" in item_data.group:
                     if item_data.name == "Relic Fragment Shard":
-                        items_received = ctx.items_received
-                        rfs_count = 0
-                        for item in items_received:
-                            if item.item == 200:
-                                rfs_count += 1
-
+                        rfs_count = count_from_list(ctx, item_data.name)
                         if rfs_count >= 20:
                             self.logger.info("Max Relic Fragment Shards Reached")
                             rfs_count = 20
@@ -1103,22 +883,22 @@ class EoSClient(BizHawkClient):
 
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
                 elif "Item" in item_data.group:
-                    if received_index + i <= self.item_box_count:
+                    if received_index + i <= self.item_box_ptr:
                         await self.update_received_items(ctx, received_items_offset, received_index, i)
                         continue
                     else:
-                        item_boxes_collected += [
+                        self.item_boxes_collected += [
                             {"name": item_data.name, "id": item_data.id, "memory_offset": item_data.memory_offset}
                         ]
-                        self.item_box_count = received_index + i
+                        self.item_box_ptr = received_index + i
                         if "Instrument" in item_data.group:
                             # JUST RECOUNT THE INSTRUMENTS GOSH DARN IT
 
-                            items_received = ctx.items_received
-                            instrument_count = 0
-                            for item in items_received:
-                                if 526 <= item.item <= 545:
-                                    instrument_count += 1
+                            # items_received = ctx.items_received
+                            instrument_count = count_from_list(ctx, "", item_group="Instrument")
+                            # for item in items_received:
+                            #    if 526 <= item.item <= 545:
+                            #        instrument_count += 1
 
                             if instrument_count >= 20:
                                 self.logger.info("Max Instrument count reached")
@@ -1129,59 +909,44 @@ class EoSClient(BizHawkClient):
                                 [(instruments_offset, int.to_bytes(instrument_count), self.ram_mem_domain)],
                             )
                             self.logger.info("The Instrument count from AP is " + str(instrument_count))
-
-                    await ctx.send_msgs(
-                        [
-                            {
-                                "cmd": "Set",
-                                "key": self.player_name + "Item Boxes Collected",
-                                "want_reply": True,
-                                "operations": [{"operation": "replace", "value": {0: item_boxes_collected}}],
-                            },
-                        ]
-                    )
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
                 elif "Legendary" in item_data.group:
-                    legendaries_recruited += [
+                    self.legendaries_recruited += [
                         {"name": item_data.name, "id": item_data.id, "memory_offset": item_data.memory_offset}
                     ]
-
-                    await ctx.send_msgs(
-                        [
-                            {
-                                "cmd": "Set",
-                                "key": self.player_name + "Legendaries Recruited",
-                                "want_reply": True,
-                                "operations": [{"operation": "replace", "value": {0: legendaries_recruited}}],
-                            }
-                        ]
-                    )
-
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
 
                 elif "Aegis" in item_data.group:
-                    main_offset_for_seals = 0
                     if ctx.slot_data["CursedAegisCave"] == 0:
-                        items_received = ctx.items_received
-                        aegis_count = 0
-                        for item in items_received:
-                            if item.item == 206:
-                                aegis_count += 1
-                        main_offset_for_seals = 2 + aegis_count
-                        if main_offset_for_seals >= 8:
-                            main_offset_for_seals = 7
+                        aegis_count = count_from_list(ctx, "Progressive Seal")
+                        for j in range(aegis_count - self.last_aegis_opened):
+                            main_offset_for_seals = 2 + j + self.last_aegis_opened
+                            if main_offset_for_seals >= 8:
+                                continue
+                            if ((scenario_main_bitfield_list[5] >> main_offset_for_seals) & 1) == 0:
+                                write_byte = scenario_main_bitfield_list[5] | (0x1 << main_offset_for_seals)
+                                scenario_main_bitfield_list[5] = write_byte
+                                await bizhawk.write(
+                                    ctx.bizhawk_ctx,
+                                    [
+                                        (scenario_main_bitfield_offset + 0x5, int.to_bytes(write_byte),
+                                            self.ram_mem_domain),
+                                    ],
+                                )
+                        self.last_aegis_opened = aegis_count
                     elif ctx.slot_data["CursedAegisCave"] == 1:
                         main_offset_for_seals = item_data.id - 200
+                        if ((scenario_main_bitfield_list[5] >> main_offset_for_seals) & 1) == 0:
+                            write_byte = scenario_main_bitfield_list[5] | (0x1 << main_offset_for_seals)
+                            scenario_main_bitfield_list[5] = write_byte
+                            await bizhawk.write(
+                                ctx.bizhawk_ctx,
+                                [
+                                    (scenario_main_bitfield_offset + 0x5, int.to_bytes(write_byte),
+                                        self.ram_mem_domain),
+                                ],
+                            )
 
-                    if ((scenario_main_bitfield_list[5] >> main_offset_for_seals) & 1) == 0:
-                        write_byte = scenario_main_bitfield_list[5] | (0x1 << main_offset_for_seals)
-                        scenario_main_bitfield_list[5] = write_byte
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (scenario_main_bitfield_offset + 0x5, int.to_bytes(write_byte), self.ram_mem_domain),
-                            ],
-                        )
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
 
                 elif "Trap" in item_data.group:
@@ -1274,7 +1039,10 @@ class EoSClient(BizHawkClient):
             # retrieves the list of all pokemon recruited and checks if a pokemon needs to sent as a check
             is_recruited = await self.is_pokemon_recruited(ctx)
             for p in range(493):
+                if p in self.checked_pokemon_flags:
+                    continue
                 if is_recruited[p]:
+                    self.checked_pokemon_flags += p
                     locs_to_send.add(location_dict_by_id[p + rea_start_id - 1].id)
 
             # Check for set location flags in general bitfield
@@ -1318,14 +1086,6 @@ class EoSClient(BizHawkClient):
                                     locs_to_send.add(location_id + mission_start_id + (100 * location_id) + k)
                                     # dungeon_missions_dict[location_name] += 1
                                     # location.id + mission_start_id + (100 * i) + j
-                # await (ctx.send_msgs(
-                #    [
-                #        {"cmd": "Set",
-                #         "key": self.player_name + "Dungeon Missions",
-                #         "want_reply": True,
-                #         "operations": [{"operation": "update", "value": dungeon_missions_dict}]
-                #         }
-                #    ]))
 
                 scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xDF
                 await bizhawk.write(
@@ -1371,14 +1131,7 @@ class EoSClient(BizHawkClient):
                                     locs_to_send.add(location_id + mission_start_id + 50 + (100 * location_id) + k)
                                     # dungeon_outlaws_dict[location_name] += 1
                                     # location.id + mission_start_id + (100 * i) + j
-                # await (ctx.send_msgs(
-                #    [
-                #        {"cmd": "Set",
-                #         "key": self.player_name + "Dungeon Outlaws",
-                #         "want_reply": True,
-                #         "operations": [{"operation": "update", "value": dungeon_outlaws_dict}]
-                #         }
-                #    ]))
+
                 scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xEF
                 await bizhawk.write(
                     ctx.bizhawk_ctx,
@@ -1407,18 +1160,9 @@ class EoSClient(BizHawkClient):
                         if j not in self.hints_hinted:
                             self.hints_hinted.append(j)
                             hints_to_send += [j]
+
                 await ctx.send_msgs([{"cmd": "LocationScouts", "locations": hints_to_send, "create_as_hint": 2}])
                 self.hint_issue = False
-                await ctx.send_msgs(
-                    [
-                        {
-                            "cmd": "Set",
-                            "key": self.player_name + "Hinted Hints",
-                            "want_reply": True,
-                            "operations": [{"operation": "update", "value": {0: self.hints_hinted}}],
-                        }
-                    ]
-                )
 
             except IndexError:
                 if not self.hint_issue:
@@ -1480,282 +1224,24 @@ class EoSClient(BizHawkClient):
 
             # Sending item boxes on Event Divide
             if ((performance_progress_bitfield[4] >> 3) & 1) == 0:  # if we are not currently dealing with items
-                if item_boxes_collected and (pelipper_received_counter < len(item_boxes_collected)):
+                if self.item_boxes_collected and (pelipper_received_counter < len(self.item_boxes_collected)):
+                    self.send_next_box = True
                     # I have an item in my list, add it to the queue and set the performance progress list to true
-                    item_data = item_boxes_collected[pelipper_received_counter]
-                    if item_data["name"] in item_table_by_groups["Single"]:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-                        write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (
-                                    item_backup_offset + 0x2,
-                                    int.to_bytes(0, byteorder="little", length=2),
-                                    self.ram_mem_domain,
-                                ),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Multi"]:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-                        write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (
-                                    item_backup_offset + 0x2,
-                                    int.to_bytes(5, byteorder="little", length=2),
-                                    self.ram_mem_domain,
-                                ),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Instrument"]:
-                        items_received = ctx.items_received
-                        instrument_count = 0
-                        for item in items_received:
-                            if 526 <= item.item <= 545:
-                                instrument_count += 1
-                        # Make sure we don't overflow
-                        if instrument_count >= 20:
-                            instrument_count = 20
-
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-                        write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (
-                                    item_backup_offset + 0x2,
-                                    int.to_bytes(0, byteorder="little", length=2),
-                                    self.ram_mem_domain,
-                                ),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                                (instruments_offset, int.to_bytes(instrument_count), self.ram_mem_domain),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
-
-                    elif item_data["name"] in item_table_by_groups["Exclusive"]:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-
-                        write_byte3 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-
-                        write_byte2 = [0x16C % 256, 0x16C // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (item_backup_offset + 0x2, write_byte3, self.ram_mem_domain),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
-
-                    elif item_data["name"] in item_table_by_groups["Box"]:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-
-                        write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-
-                        loot_table = lootbox_table[item_data["name"]]
-
-                        items_in_box = list(loot_table)
-                        loot_chosen = loot_table[self.random.choice(seq=items_in_box)]
-                        write_byte3 = [loot_chosen % 256, loot_chosen // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (item_backup_offset + 0x2, write_byte3, self.ram_mem_domain),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
 
             else:  # if we are dealing with items
                 if (
-                        item_boxes_collected
-                        and (pelipper_received_counter < len(item_boxes_collected))
+                        self.item_boxes_collected
+                        and (pelipper_received_counter < len(self.item_boxes_collected))
                         and (((scenario_talk_bitfield_248_list >> 2) & 1) == 1)
                 ):
-                    # I have an item in my list and lappy is already done with the item in the queue,
+                    self.send_next_box = True
+                    # I have an item in my list and pelipper is already done with the item in the queue,
                     # so add another item to queue and set performance progress to true
-                    item_data = item_boxes_collected[pelipper_received_counter]
-                    if item_data["name"] in item_table_by_groups["Single"]:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-                        write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (
-                                    item_backup_offset + 0x2,
-                                    int.to_bytes(0, byteorder="little", length=2),
-                                    self.ram_mem_domain,
-                                ),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Multi"]:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-                        write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (
-                                    item_backup_offset + 0x2,
-                                    int.to_bytes(5, byteorder="little", length=2),
-                                    self.ram_mem_domain,
-                                ),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Instrument"]:
-                        items_received = ctx.items_received
-                        instrument_count = 0
-                        for item in items_received:
-                            if 526 <= item.item <= 545:
-                                instrument_count += 1
-                        # Make sure we don't overflow
-                        if instrument_count >= 20:
-                            instrument_count = 20
-
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-                        write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (
-                                    item_backup_offset + 0x2,
-                                    int.to_bytes(0, byteorder="little", length=2),
-                                    self.ram_mem_domain,
-                                ),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                                (instruments_offset, int.to_bytes(instrument_count), self.ram_mem_domain),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
-
-                    elif item_data["name"] in item_table_by_groups["Exclusive"]:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-
-                        write_byte3 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-
-                        write_byte2 = [0x16C % 256, 0x16C // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (item_backup_offset + 0x2, write_byte3, self.ram_mem_domain),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
-                    elif item_data["name"] in item_table_by_groups["Box"]:
-                        write_byte = performance_progress_bitfield[4] | (0x1 << 3)
-                        performance_progress_bitfield[4] = write_byte
-
-                        write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
-
-                        loot_table = lootbox_table[item_data["name"]]
-
-                        items_in_box = list(loot_table)
-                        loot_chosen = loot_table[self.random.choice(seq=items_in_box)]
-                        write_byte3 = [loot_chosen % 256, loot_chosen // 256]
-                        scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
-                        await bizhawk.write(
-                            ctx.bizhawk_ctx,
-                            [
-                                (item_backup_offset, write_byte2, self.ram_mem_domain),
-                                (item_backup_offset + 0x2, write_byte3, self.ram_mem_domain),
-                                (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (
-                                    scenario_talk_bitfield_offset + 0x1F,
-                                    int.to_bytes(scenario_talk_bitfield_248_list),
-                                    self.ram_mem_domain,
-                                ),
-                            ],
-                        )
-                        await asyncio.sleep(0.1)
 
                 elif ((scenario_talk_bitfield_248_list >> 2) & 1) == 1:
                     # I don't have items in my list and lappy is done with the item,
                     # add a null to the queue and set performance progress to true
+                    self.send_next_box = False
                     write_byte = performance_progress_bitfield[4] | (0x1 << 3)
                     scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
                     await bizhawk.write(
@@ -1773,11 +1259,140 @@ class EoSClient(BizHawkClient):
                     )
                     await asyncio.sleep(0.1)
 
+            if self.send_next_box:
+                item_data = self.item_boxes_collected[pelipper_received_counter]
+                if item_data["name"] in item_table_by_groups["Single"]:
+                    write_byte = performance_progress_bitfield[4] | (0x1 << 3)
+                    performance_progress_bitfield[4] = write_byte
+                    write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
+                    scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
+                    await bizhawk.write(
+                        ctx.bizhawk_ctx,
+                        [
+                            (item_backup_offset, write_byte2, self.ram_mem_domain),
+                            (
+                                item_backup_offset + 0x2,
+                                int.to_bytes(0, byteorder="little", length=2),
+                                self.ram_mem_domain,
+                            ),
+                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (
+                                scenario_talk_bitfield_offset + 0x1F,
+                                int.to_bytes(scenario_talk_bitfield_248_list),
+                                self.ram_mem_domain,
+                            ),
+                        ],
+                    )
+                    await asyncio.sleep(0.1)
+                elif item_data["name"] in item_table_by_groups["Multi"]:
+                    write_byte = performance_progress_bitfield[4] | (0x1 << 3)
+                    performance_progress_bitfield[4] = write_byte
+                    write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
+                    scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
+                    await bizhawk.write(
+                        ctx.bizhawk_ctx,
+                        [
+                            (item_backup_offset, write_byte2, self.ram_mem_domain),
+                            (
+                                item_backup_offset + 0x2,
+                                int.to_bytes(5, byteorder="little", length=2),
+                                self.ram_mem_domain,
+                            ),
+                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (
+                                scenario_talk_bitfield_offset + 0x1F,
+                                int.to_bytes(scenario_talk_bitfield_248_list),
+                                self.ram_mem_domain,
+                            ),
+                        ],
+                    )
+                    await asyncio.sleep(0.1)
+                elif item_data["name"] in item_table_by_groups["Instrument"]:
+                    instrument_count = count_from_list(ctx, "", "Instrument")
+                    # Make sure we don't overflow
+                    if instrument_count >= 20:
+                        instrument_count = 20
+
+                    write_byte = performance_progress_bitfield[4] | (0x1 << 3)
+                    performance_progress_bitfield[4] = write_byte
+                    write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
+                    scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
+
+                    await bizhawk.write(
+                        ctx.bizhawk_ctx,
+                        [
+                            (item_backup_offset, write_byte2, self.ram_mem_domain),
+                            (
+                                item_backup_offset + 0x2,
+                                int.to_bytes(0, byteorder="little", length=2),
+                                self.ram_mem_domain,
+                            ),
+                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (
+                                scenario_talk_bitfield_offset + 0x1F,
+                                int.to_bytes(scenario_talk_bitfield_248_list),
+                                self.ram_mem_domain,
+                            ),
+                            (instruments_offset, int.to_bytes(instrument_count), self.ram_mem_domain),
+                        ],
+                    )
+                    await asyncio.sleep(0.1)
+
+                elif item_data["name"] in item_table_by_groups["Exclusive"]:
+                    write_byte = performance_progress_bitfield[4] | (0x1 << 3)
+                    performance_progress_bitfield[4] = write_byte
+
+                    write_byte3 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
+
+                    write_byte2 = [0x16C % 256, 0x16C // 256]
+                    scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
+                    await bizhawk.write(
+                        ctx.bizhawk_ctx,
+                        [
+                            (item_backup_offset, write_byte2, self.ram_mem_domain),
+                            (item_backup_offset + 0x2, write_byte3, self.ram_mem_domain),
+                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (
+                                scenario_talk_bitfield_offset + 0x1F,
+                                int.to_bytes(scenario_talk_bitfield_248_list),
+                                self.ram_mem_domain,
+                            ),
+                        ],
+                    )
+                    await asyncio.sleep(0.1)
+                elif item_data["name"] in item_table_by_groups["Box"]:
+                    write_byte = performance_progress_bitfield[4] | (0x1 << 3)
+                    performance_progress_bitfield[4] = write_byte
+
+                    write_byte2 = [item_data["memory_offset"] % 256, item_data["memory_offset"] // 256]
+
+                    loot_table = lootbox_table[item_data["name"]]
+
+                    items_in_box = list(loot_table)
+                    loot_chosen = loot_table[self.random.choice(seq=items_in_box)]
+                    write_byte3 = [loot_chosen % 256, loot_chosen // 256]
+                    scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFB
+                    await bizhawk.write(
+                        ctx.bizhawk_ctx,
+                        [
+                            (item_backup_offset, write_byte2, self.ram_mem_domain),
+                            (item_backup_offset + 0x2, write_byte3, self.ram_mem_domain),
+                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (
+                                scenario_talk_bitfield_offset + 0x1F,
+                                int.to_bytes(scenario_talk_bitfield_248_list),
+                                self.ram_mem_domain,
+                            ),
+                        ],
+                    )
+                    await asyncio.sleep(0.1)
+                self.send_next_box = False
+
             # if performance progress 37 is off, and we have a legendary to recruit, turn 37 on
             if (
                     (((performance_progress_bitfield[4] >> 5) & 1) == 0)
                     and event_local_num != 22
-                    and legendaries_recruited_amount < len(legendaries_recruited)
+                    and legendaries_recruited_amount < len(self.legendaries_recruited)
             ):
                 write_byte = performance_progress_bitfield[4] | (0x1 << 5)
                 performance_progress_bitfield[4] = write_byte
@@ -1795,9 +1410,9 @@ class EoSClient(BizHawkClient):
             if (
                     (((scenario_talk_bitfield_248_list >> 1) & 1) == 1)
                     and event_local_num == 22
-                    and legendaries_recruited_amount < len(legendaries_recruited)
+                    and legendaries_recruited_amount < len(self.legendaries_recruited)
             ):
-                item_data = legendaries_recruited[legendaries_recruited_amount]
+                item_data = self.legendaries_recruited[legendaries_recruited_amount]
                 legendaries_recruited_amount += 1
                 write_byte2 = item_data["memory_offset"]
                 scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xFD
@@ -1817,16 +1432,15 @@ class EoSClient(BizHawkClient):
 
             # Check for Spinda flag and release the spinda checks based on the amount in ram
             if ((scenario_talk_bitfield_240_list >> 7) & 1) == 1:
-                # if spinda_drinks_ram[0] > self.spinda_events:
                 spinda_events_start_id = 900
-                for spindaid in range(spinda_drinks_ram[0]):
-                    locs_to_send.add(spinda_events_start_id + spindaid)
-                self.spinda_events = spinda_drinks_ram[0]
-                # if spinda_drinks_ram[1] > self.spinda_drinks:
+
+                for spindaid in range(spinda_drinks_ram[0] - self.last_spinda_checked):
+                    locs_to_send.add(spinda_events_start_id + spindaid + self.last_spinda_checked)
                 spinda_drinks_start_id = 920
-                for spindaid in range(spinda_drinks_ram[1]):
-                    locs_to_send.add(spinda_drinks_start_id + spindaid)
-                self.spinda_drinks = spinda_drinks_ram[1]
+                for spindaid in range(spinda_drinks_ram[1] - self.last_spinda_event_checked):
+                    locs_to_send.add(spinda_drinks_start_id + spindaid + self.last_spinda_checked)
+                self.last_spinda_checked = spinda_drinks_ram[0]
+                self.last_spinda_event_checked = spinda_drinks_ram[1]
                 scenario_talk_bitfield_240_list = scenario_talk_bitfield_240_list & 0x7F
 
                 await bizhawk.write(
@@ -1843,33 +1457,6 @@ class EoSClient(BizHawkClient):
             # send the locations checked to the server
             await ctx.check_locations(locs_to_send)
 
-            # Update data storage
-            await ctx.send_msgs(
-                [
-                    {
-                        "cmd": "Set",
-                        "key": self.player_name + "GenericStorage",
-                        "want_reply": True,
-                        "operations": [
-                            {
-                                "operation": "update",
-                                "value": {
-                                    "goal_complete": self.goal_complete,
-                                    "bag_given": self.bag_given,
-                                    "macguffins_collected": self.macguffins_collected,
-                                    "macguffin_unlock_amount": self.macguffin_unlock_amount,
-                                    "instruments_collected": self.instruments_collected,
-                                    "dialga_complete": self.dialga_complete,
-                                    "skypeaks_open": self.skypeaks_open,
-                                    "aegis_seals": self.aegis_seals,
-                                    "box_number": self.item_box_count,
-                                    "prog_recruit": self.prog_recruit,
-                                },
-                            }
-                        ],
-                    }
-                ]
-            )
             await asyncio.sleep(0.1)
 
             # Check for finishing the game and send the goal to the server
@@ -1881,14 +1468,6 @@ class EoSClient(BizHawkClient):
             pass
         except bizhawk.ConnectorError:
             pass
-
-    # async def load_script_variable_raw(self, var_id, ctx: "BizHawkClientContext") -> int:
-    #    script_vars_values = 0x2AB9EC
-    #    script_vars = 0x9DDF4
-    #    var_mem_offset = await bizhawk.read(
-    #        ctx.bizhawk_ctx, [((script_vars + (var_id << 0x4) + 0x4), 2, self.ram_mem_domain)]
-    #     )
-    #     return script_vars_values + int.from_bytes(var_mem_offset[0], "little")
 
     async def is_game_running(self, ctx: "BizHawkClientContext") -> bool:
         loaded_overlay_group_1 = 0xAF234
