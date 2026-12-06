@@ -59,12 +59,12 @@ class EoSClient(BizHawkClient):
     last_spinda_checked = 0
     last_spinda_event_checked = 0
     dialga_complete = False
-    # item_boxes_collected: list[ItemData] = []
     random: Random = Random()
     outside_deathlink = 0
     deathlink_sender = ""
     deathlink_message: str = ""
     item_box_ptr = 0
+    legendary_ptr = 0
     hint_loc: list = []
     hints_hinted: list[int] = []
     client_version = game_version
@@ -331,6 +331,8 @@ class EoSClient(BizHawkClient):
                     self.last_prog_recruit = progressive_recruit_count
                 if item_list_uninitialized:
                     self.item_box_ptr = len(ctx.items_received)
+                if legendaries_uninitialized:
+                    self.legendary_ptr = len(ctx.items_received)
 
                 # Initialize hint location list
                 if not self.hint_loc:
@@ -900,9 +902,10 @@ class EoSClient(BizHawkClient):
                             self.logger.info("The Instrument count from AP is " + str(instrument_count))
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
                 elif "Legendary" in item_data.group:
-                    self.legendaries_recruited += [
-                        {"name": item_data.name, "id": item_data.id, "memory_offset": item_data.memory_offset}
-                    ]
+                    if received_index + i > self.legendary_ptr:
+                        self.legendaries_recruited += [
+                            {"name": item_data.name, "id": item_data.id, "memory_offset": item_data.memory_offset}
+                        ]
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
 
                 elif "Aegis" in item_data.group:
