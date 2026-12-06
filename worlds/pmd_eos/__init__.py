@@ -108,11 +108,7 @@ class EOSWorld(World):
             item_name = "Bag Upgrade"
             self.multiworld.push_precollected(self.create_item(item_name))
             self.precollected_from_pool += [item_name]
-        if self.options.hero_evolution.value:
-            item_name = "Progressive Evolution"
-            self.multiworld.push_precollected(self.create_item(item_name))
-            self.precollected_from_pool += [item_name]
-        if self.options.recruit_evo.value:
+        for i in range(self.options.evo.value):
             item_name = "Progressive Evolution"
             self.multiworld.push_precollected(self.create_item(item_name))
             self.precollected_from_pool += [item_name]
@@ -597,7 +593,7 @@ class EOSWorld(World):
             "TeamFormation": self.options.team_form.value,
             "RecruitmentSensor": self.options.recruit_sensor.value,
             "LevelScaling": self.options.level_scale.value,
-            "RecruitmentEvolution": self.options.recruit_evo.value,
+            "Evolution": self.options.evo.value,
             "DojoDungeonsRandomization": self.options.dojo_dungeons.value,
             "ShardFragmentAmount": self.options.required_fragments.value,
             "ExtraShardsAmount": self.options.total_shards.value,
@@ -611,7 +607,6 @@ class EOSWorld(World):
             "XPScaling": self.options.xp_scaling.value,
             "RequiredInstruments": self.options.req_instruments.value,
             "ExtraInstruments": self.options.total_instruments.value,
-            "HeroEvolution": self.options.hero_evolution.value,
             "Deathlink": self.options.deathlink.value,
             "DeathlinkType": self.options.deathlink_type.value,
             "LegendaryAmount": self.options.legendaries.value,
@@ -630,7 +625,7 @@ class EOSWorld(World):
             "AllowMissionsEarly": self.options.early_mission_floors.value,
             "MaxRank": self.options.max_rank.value,
             "GuestScaling": self.options.guest_scaling.value,
-            "MoveShortcuts": self.options.move_shortcuts.value,
+            #"MoveShortcuts": self.options.move_shortcuts.value,
             "StartInventoryFromPool": self.options.start_inventory_from_pool.value,
             "RecruitSanity": self.options.recruit_sanity.value,
             "RecruitEvolution": self.options.recruit_sanity_evolution.value,
@@ -851,7 +846,15 @@ class EOSWorld(World):
                 if "Late" in item_table[item_name].group and self.options.goal.value == 0:
                     continue
 
-                if self.options.trap_weights.value[item_name] != 0:
+                if "Dungeon" in item_table[item_name].group and self.options.trap_weights.value["Dungeon"] != 0:
+                    unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
+                    unique_trap_weights.append(self.options.trap_weights.value["Dungeon"])
+                    continue
+                elif "DungeonTrap" in item_table[item_name].group and self.options.trap_weights.value["DungeonTrap"] != 0:
+                    non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
+                    non_unique_trap_weights.append(self.options.trap_weights.value["DungeonTrap"])
+                    continue
+                elif self.options.trap_weights.value[item_name] != 0:
                     if "Unique" in item_table[item_name].group:
                         unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
                         unique_trap_weights.append(item_table[item_name].start_number)
@@ -860,14 +863,6 @@ class EOSWorld(World):
                         non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
                         non_unique_trap_weights.append(item_table[item_name].start_number)
                         continue
-                elif "Dungeon" in item_table[item_name].group and self.options.trap_weights.value["Dungeon"] != 0:
-                    unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
-                    unique_trap_weights.append(self.options.trap_weights.value["Dungeon"])
-                    continue
-                elif "DungeonTrap" in item_table[item_name].group and self.options.trap_weights.value["DungeonTrap"] != 0:
-                    non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
-                    non_unique_trap_weights.append(self.options.trap_weights.value["DungeonTrap"])
-                    continue
 
             elif item_table[item_name].classification == ItemClassification.progression:
                 classification = ItemClassification.progression

@@ -74,8 +74,8 @@ class EarlyMissionChecks(NamedRange):
 
     range_start = 0
     range_end = 31
-    special_range_names: dict[str, int] = {"off": 0, "some": 4, "lots": 10, "insanity": 31}
-    default = 4
+    special_range_names: dict[str, int] = {"off": 0, "some": 2, "lots": 4, "insanity": 10}
+    default = 2
 
 
 class LateMissionChecks(NamedRange):
@@ -84,8 +84,8 @@ class LateMissionChecks(NamedRange):
 
     range_start = 0
     range_end = 31
-    special_range_names: dict[str, int] = {"off": 0, "some": 4, "lots": 10, "insanity": 31}
-    default = 4
+    special_range_names: dict[str, int] = {"off": 0, "some": 2, "lots": 4, "insanity": 10}
+    default = 2
 
 
 class EarlyOutlawChecks(NamedRange):
@@ -94,7 +94,7 @@ class EarlyOutlawChecks(NamedRange):
 
     range_start = 0
     range_end = 31
-    special_range_names: dict[str, int] = {"off": 0, "some": 2, "lots": 10, "insanity": 31}
+    special_range_names: dict[str, int] = {"off": 0, "some": 2, "lots": 4, "insanity": 10}
     default = 2
 
 
@@ -104,7 +104,7 @@ class LateOutlawChecks(NamedRange):
 
     range_start = 0
     range_end = 31
-    special_range_names: dict[str, int] = {"off": 0, "some": 2, "lots": 10, "insanity": 31}
+    special_range_names: dict[str, int] = {"off": 0, "some": 2, "lots": 4, "insanity": 10}
     default = 2
 
 
@@ -142,20 +142,17 @@ class Recruitment(DefaultOnToggle):
     display_name = "Recruitment Enable"
 
 
-class RecruitmentEvolution(DefaultOnToggle):
-    """Start with Recruitment Evolution Enabled?
-    If false, evolution will be an item available in game"""
+class Evolution(Choice):
+    """Start with Evolution Enabled?
+    off: start with no evolution items
+    recruitment_evolution: start with recruit evolution
+    hero_evolution: start with hero/partner evolution and recruit evolution"""
 
     display_name = "Recruitment Evolution Enable"
-
-
-class HeroEvolution(DefaultOnToggle):
-    """Start with Hero/Partner Evolution Enabled?
-    If false, hero evolution will be an item available in game.
-    Note: hero evolution does nothing until recruitment
-    evolution has been unlocked"""
-
-    display_name = "Partner/Hero Evolution Enable"
+    option_off = 0
+    option_recruitment_evolution = 1
+    option_hero_evolution = 2
+    default = 2
 
 
 class FullTeamFormationControl(DefaultOnToggle):
@@ -348,16 +345,11 @@ class DeathlinkType(Toggle):
 
 
 class AllowTraps(Choice):
-    """Would you like to allow traps in the filler items of the game?
-    0: No traps allowed
-    1: regular traps allowed, nothing too crazy
-    2: mean traps allowed (possibility of getting two traps at the same time *unown sentry duty*)
-    MEAN TRAPS NOT CURRENTLY IMPLEMENTED CURRENTLY 1 AND 2 DO THE SAME THING WHICH IS JUST ENABLE TRAPS"""
+    """Would you like to allow traps in the filler items of the game?"""
 
     display_name = "Allow Traps"
     option_disabled = 0
-    option_regular = 1
-    option_mean = 2
+    option_enabled = 1
 
 
 class InvisibleTraps(Toggle):
@@ -396,11 +388,11 @@ class EarlyMissionFloors(DefaultOnToggle):
     display_name = "Mission on Early Floors"
 
 
-class MoveShortcutMenu(DefaultOnToggle):
-    """Enable the Move Shortcut Menu by holding (default L button)
-    Disabling this current is not implemented ROMSide"""
-
-    display_name = "Move Shortcut Menu"
+#class MoveShortcutMenu(DefaultOnToggle):
+#    """Enable the Move Shortcut Menu by holding (default L button)
+#    Disabling this current is not implemented ROMSide"""
+#
+#    display_name = "Move Shortcut Menu"
 
 
 class MaxRequiredRank(Choice):
@@ -437,8 +429,7 @@ class RecruitSanity(Toggle):
 class RecruitEvolution(Toggle):
     """If on it is assumed that if a pokemon pre evolution is in logic
     This ties into required story progress for levels
-    Recruit Evolution becomes a progressive item
-    Luminous Spring becomes a progressive item"""
+    Progressive Evolution becomes a progressive item"""
 
     display_name = "Evolution Logically Required"
 
@@ -446,7 +437,7 @@ class RecruitEvolution(Toggle):
 class RecruitLongLocations(Toggle):
     """includes kecleon
     Includes Secret Slab/Mystery Part pokemon
-    Includes challenge pokemon
+    Includes challenge letter pokemon
     includes longer location recruits if also enables
     includes fast friend in logic if post game has been reached
     includes level 99-100"""
@@ -539,10 +530,9 @@ class EOSOptions(PerGameCommonOptions):
     req_instruments: RequiredInstruments
     total_instruments: ExtraInstruments
     recruit: Recruitment
-    recruit_evo: RecruitmentEvolution
+    evo: Evolution
     team_form: FullTeamFormationControl
     recruit_sensor: RecruitmentSensor
-    hero_evolution: HeroEvolution
     bag_on_start: StartWithBag
     dojo_dungeons: DojoDungeons
     early_mission_checks: EarlyMissionChecks
@@ -568,7 +558,7 @@ class EOSOptions(PerGameCommonOptions):
     long_location: LongLocationsInclusion
     cursed_aegis_cave: CursedAegisCave
     early_mission_floors: EarlyMissionFloors
-    move_shortcuts: MoveShortcutMenu
+    #move_shortcuts: MoveShortcutMenu
     spinda_drinks: SpindaBasicDrinks
     drink_events: SpindaDrinkEvents
     max_rank: MaxRequiredRank
@@ -591,7 +581,7 @@ option_name_to_value_dict = {
             "Recruitment": "recruit",
             "TeamFormation": "team_form",
             "LevelScaling": "level_scale",
-            "RecruitmentEvolution": "recruit_evo",
+            "Evolution": "evo",
             "DojoDungeonsRandomization": "dojo_dungeons",
             "ShardFragmentAmount": "required_fragments",
             "ExtraShardsAmount": "total_shards",
@@ -605,7 +595,6 @@ option_name_to_value_dict = {
             "XPScaling": "xp_scaling",
             "RequiredInstruments": "req_instruments",
             "ExtraInstruments": "total_instruments",
-            "HeroEvolution": "hero_evolution",
             "Deathlink": "deathlink",
             "DeathlinkType": "deathlink_type",
             "LegendaryAmount": "legendaries",
