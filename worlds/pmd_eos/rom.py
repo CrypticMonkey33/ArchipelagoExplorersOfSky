@@ -65,14 +65,15 @@ def write_tokens(
     # recruitment_evo_offset = 0x37030
     # team_formation_offset = 0x37034
     # level_scaling_offset = 0x37038
+    # TODO: combine hero and recruit evo
     options_dict = {
         "seed": world.multiworld.seed,
         "player": world.player,
         "goal": world.options.goal.value,
         "bag_start": world.options.bag_on_start.value,
         "level_scaling": world.options.level_scale.value,
-        "recruiting": world.options.recruit.value,
-        "recruits_evolution": world.options.recruit_evo.value,
+        "recruiting": min(world.options.recruit.value, 1),
+        "recruits_evolution": world.options.evo.value,
         "team_formation": world.options.team_form.value,
         "dojo_dungeons_rando": world.options.dojo_dungeons.value,
         "relic_shard_fragments": world.options.required_fragments.value,
@@ -83,7 +84,7 @@ def write_tokens(
         "xp_scaling": world.options.xp_scaling.value,
         "instruments_required": world.options.req_instruments.value,
         "extra_instruments": world.options.total_instruments.value,
-        "hero_evolution": world.options.hero_evolution.value,
+        "hero_evolution": max(world.options.evo.value,1)-1,
         "deathlink": world.options.deathlink.value,
         "deathlink_type": world.options.deathlink_type.value,
         "legendaries": world.options.legendaries.value,
@@ -189,7 +190,8 @@ def write_tokens(
 
     flags = 0
     flags |= world.options.early_mission_floors.value
-    flags |= world.options.move_shortcuts.value << 1
+    #TODO: remove the move shortcut flag below
+    flags |= 1 << 1
     flags |= world.options.type_sanity.value << 2
     flags |= world.options.long_location.value << 3
     flags |= world.options.guest_scaling << 4
