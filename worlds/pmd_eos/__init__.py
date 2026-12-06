@@ -403,10 +403,10 @@ class EOSWorld(World):
                             EOSLocation(self.player, location_name, location_id, early_dungeons_region)
                         )
 
-                        set_rule(
-                            self.multiworld.get_location(location_name, self.player),
-                            lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
-                        )
+                        # set_rule(
+                        #    self.multiworld.get_location(location_name, self.player),
+                        #    lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
+                        # )
                         self.extra_locations_added += 1
 
                     for j in range(self.options.early_outlaw_checks.value):
@@ -416,10 +416,10 @@ class EOSWorld(World):
                             EOSLocation(self.player, location_name, location_id, early_dungeons_region)
                         )
 
-                        set_rule(
-                            self.multiworld.get_location(location_name, self.player),
-                            lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
-                        )
+                        # set_rule(
+                        #    self.multiworld.get_location(location_name, self.player),
+                        #    lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
+                        # )
                         self.extra_locations_added += 1
 
             elif location.classification == "SpecialDungeonComplete":
@@ -446,10 +446,10 @@ class EOSWorld(World):
                             EOSLocation(self.player, location_name, location_id, late_dungeons_region)
                         )
 
-                        set_rule(
-                            self.multiworld.get_location(f"{location.name[:-8]} Mission {j + 1}", self.player),
-                            lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
-                        )
+                        # set_rule(
+                        #     self.multiworld.get_location(f"{location.name[:-8]} Mission {j + 1}", self.player),
+                        #     lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
+                        # )
                         self.extra_locations_added += 1
 
                     for j in range(self.options.late_outlaw_checks.value):
@@ -459,10 +459,10 @@ class EOSWorld(World):
                             EOSLocation(self.player, location_name, location_id, late_dungeons_region)
                         )
 
-                        set_rule(
-                            self.multiworld.get_location(f"{location.name[:-8]} Outlaw {j + 1}", self.player),
-                            lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
-                        )
+                        # set_rule(
+                        #     self.multiworld.get_location(f"{location.name[:-8]} Outlaw {j + 1}", self.player),
+                        #     lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
+                        # )
 
                         self.extra_locations_added += 1
             elif location.classification in ["Manaphy", "SecretRank", "Legendary", "Instrument"] or location.name in [
@@ -506,10 +506,10 @@ class EOSWorld(World):
                             EOSLocation(self.player, location_name, location_id, late_dungeons_region)
                         )
 
-                        set_rule(
-                            self.multiworld.get_location(f"{location.name[:-8]} Mission {j + 1}", self.player),
-                            lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
-                        )
+                        # set_rule(
+                        #     self.multiworld.get_location(f"{location.name[:-8]} Mission {j + 1}", self.player),
+                        #     lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
+                        # )
                         self.extra_locations_added += 1
 
                     for j in range(self.options.late_outlaw_checks.value):
@@ -519,10 +519,10 @@ class EOSWorld(World):
                             EOSLocation(self.player, location_name, location_id, late_dungeons_region)
                         )
 
-                        set_rule(
-                            self.multiworld.get_location(f"{location.name[:-8]} Outlaw {j + 1}", self.player),
-                            lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
-                        )
+                        # set_rule(
+                        #     self.multiworld.get_location(f"{location.name[:-8]} Outlaw {j + 1}", self.player),
+                        #     lambda state, ln=location.name[:-8], p=self.player: state.has(ln, p),
+                        # )
 
                         self.extra_locations_added += 1
             elif (
@@ -717,6 +717,7 @@ class EOSWorld(World):
         updated_conditional_filler = conditional_filler_useful_items.copy()
 
         if self.options.recruit_sanity.value:
+            required_rea_items.append("Recruitment Sensor")
             if not self.options.recruit_sanity_progressive_friend_items.value:
                 required_rea_items.append("Recruitment")
                 required_rea_items.append("Friend Bow")
@@ -734,9 +735,13 @@ class EOSWorld(World):
                     item_frequencies.update({"Progressive Recruitment": 4})
                 else:
                     item_frequencies.update({"Progressive Recruitment": 6})
+
             if not self.options.recruit_sanity_evolution.value:
                 updated_conditional_filler.append("Progressive Evolution")
                 updated_conditional_filler.append("Progressive Evolution")
+            else:
+                useful_rea_items.append("Progressive Evolution")
+                useful_rea_items.append("Progressive Evolution")
 
         else:
             useful_rea_items.append("Recruitment")
@@ -755,8 +760,6 @@ class EOSWorld(World):
             # if (item_name == "Dark Crater") and (self.options.goal.value == 1):
             # continue
             if item_name in item_frequencies:
-                freq = 0
-
                 freq = item_frequencies.get(item_name, 1)
                 if item_name == "Progressive Evolution":
                     for _ in range(self.precollected_from_pool.count("Progressive Evolution")):
