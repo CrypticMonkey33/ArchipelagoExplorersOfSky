@@ -846,7 +846,15 @@ class EOSWorld(World):
                 if "Late" in item_table[item_name].group and self.options.goal.value == 0:
                     continue
 
-                if self.options.trap_weights.value[item_name] != 0:
+                if "Dungeon" in item_table[item_name].group and self.options.trap_weights.value["Dungeon"] != 0:
+                    unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
+                    unique_trap_weights.append(self.options.trap_weights.value["Dungeon"])
+                    continue
+                elif "DungeonTrap" in item_table[item_name].group and self.options.trap_weights.value["DungeonTrap"] != 0:
+                    non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
+                    non_unique_trap_weights.append(self.options.trap_weights.value["DungeonTrap"])
+                    continue
+                elif self.options.trap_weights.value[item_name] != 0:
                     if "Unique" in item_table[item_name].group:
                         unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
                         unique_trap_weights.append(item_table[item_name].start_number)
@@ -855,14 +863,6 @@ class EOSWorld(World):
                         non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
                         non_unique_trap_weights.append(item_table[item_name].start_number)
                         continue
-                elif "Dungeon" in item_table[item_name].group and self.options.trap_weights.value["Dungeon"] != 0:
-                    unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
-                    unique_trap_weights.append(self.options.trap_weights.value["Dungeon"])
-                    continue
-                elif "DungeonTrap" in item_table[item_name].group and self.options.trap_weights.value["DungeonTrap"] != 0:
-                    non_unique_trap_items.append(self.create_item(item_name, ItemClassification.trap))
-                    non_unique_trap_weights.append(self.options.trap_weights.value["DungeonTrap"])
-                    continue
 
             elif item_table[item_name].classification == ItemClassification.progression:
                 classification = ItemClassification.progression
