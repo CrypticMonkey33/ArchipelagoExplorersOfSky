@@ -132,9 +132,6 @@ class EoSClient(BizHawkClient):
         for i in range(16):
             self.checked_general_flags[i] = []
 
-        for i in range(62):
-            self.checked_pokemon_flags.append([])
-
         return True
 
     async def set_auth(self, ctx: "BizHawkClientContext") -> None:
@@ -269,8 +266,8 @@ class EoSClient(BizHawkClient):
 
             if self.uninitialized:
                 # Initialize Item List and Legendary List
-                item_box_ids = [item_data for item_data in item_table_by_groups["Item"]]
-                legendary_ids = [item_data for item_data in item_table_by_groups["Legendary"]]
+                item_box_ids = [item_table[item_data].id for item_data in item_table_by_groups["Item"]]
+                legendary_ids = [item_table[item_data].id for item_data in item_table_by_groups["Legendary"]]
                 progressive_recruit_count = 0
                 for item in ctx.items_received:
                     if item.item in item_box_ids:
