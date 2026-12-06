@@ -750,6 +750,7 @@ class EoSClient(BizHawkClient):
                             # add the progressive recruit items based on the ones we haven't yet added
                             for j in range(prog_recruit_count - self.last_prog_recruit):
                                 prog_recruit = j + self.last_prog_recruit + 1  # adding 1 to make it 1 indexed
+                                new_item_data = ""
                                 if prog_recruit >= 7:
                                     self.logger.info("Max Recruit reached, not sending any more to rom")
                                 elif prog_recruit == 1:
@@ -765,44 +766,24 @@ class EoSClient(BizHawkClient):
                                 elif prog_recruit == 2:
                                     # Second Progressive Recruit is Friend Bow
                                     new_item_data = item_table["Friend Bow"]
-                                    self.item_boxes_collected += [
-                                        {"name": new_item_data.name, "id": new_item_data.id,
-                                         "memory_offset": new_item_data.memory_offset}
-                                    ]
-                                    self.item_box_ptr = received_index + i
                                 elif prog_recruit == 3:
                                     # Third Progressive Recruit is Amber Tear
                                     new_item_data = item_table["Amber Tear"]
-                                    self.item_boxes_collected += [
-                                        {"name": new_item_data.name, "id": new_item_data.id,
-                                         "memory_offset": new_item_data.memory_offset}
-                                    ]
-                                    self.item_box_ptr = received_index + i
                                 elif prog_recruit == 4:
                                     # Fourth Progressive Recruit is Golden Mask
                                     new_item_data = item_table["Golden Mask"]
-                                    self.item_boxes_collected += [
-                                        {"name": new_item_data.name, "id": new_item_data.id,
-                                         "memory_offset": new_item_data.memory_offset}
-                                    ]
-                                    self.item_box_ptr = received_index + i
                                 elif prog_recruit == 5:
                                     # Fifth Progressive Recruit is Mystery Part
                                     new_item_data = item_table["Mystery Part"]
-                                    self.item_boxes_collected += [
-                                        {"name": new_item_data.name, "id": new_item_data.id,
-                                         "memory_offset": new_item_data.memory_offset}
-                                    ]
-                                    self.item_box_ptr = received_index + i
                                 elif prog_recruit == 6:
                                     # Sixth Progressive Recruit is Secret Slab
                                     new_item_data = item_table["Secret Slab"]
+                                if received_index + i > self.item_box_ptr:
                                     self.item_boxes_collected += [
                                         {"name": new_item_data.name, "id": new_item_data.id,
                                          "memory_offset": new_item_data.memory_offset}
                                     ]
                                     self.item_box_ptr = received_index + i
-
                             self.last_prog_recruit = prog_recruit_count
 
                     else:
