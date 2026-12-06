@@ -1050,7 +1050,7 @@ class EoSClient(BizHawkClient):
                             locs_to_send.add(location_dict_by_id[bit_number_gen].id)
 
             # 3 = 251 send check for mission, 4 = 252 outlaw, 5 = 253 normal missions
-            if ((scenario_talk_bitfield_248_list >> 5) & 1) == 1:  # if normal mission
+            if (((scenario_talk_bitfield_248_list >> 5) & 1) == 1) or ((scenario_talk_bitfield_248_list >> 4) & 1) == 1:
                 # read dungeon enter index
                 mission_status_read = await bizhawk.read(
                     ctx.bizhawk_ctx, [(MISSION_STATUS_OFFSET, 384, self.ram_mem_domain)]
@@ -1064,6 +1064,7 @@ class EoSClient(BizHawkClient):
                         location_id = location_dict_by_start_id[i].id
                         # dungeons_complete = dungeon_missions_dict[location_name]
                         current_missions_completed = mission_status[2 * i]
+                        current_outlaws_completed = mission_status[2 * i + 1]
 
                         if "Early" in location_dict_by_start_id[i].group:
                             for k in range(current_missions_completed):
@@ -1071,13 +1072,19 @@ class EoSClient(BizHawkClient):
                                     locs_to_send.add(location_id + mission_start_id + (100 * location_id) + k)
                                     # dungeon_missions_dict[location_name] += 1
                                     # location.id + mission_start_id + (100 * i) + j`
-
+                            for m in range(current_outlaws_completed):
+                                if m < ctx.slot_data["EarlyOutlawsAmount"]:
+                                    locs_to_send.add(location_id + mission_start_id + 50 + (100 * location_id) + m)
+                                    # dungeon_outlaws_dict[location_name] += 1
                         elif "Late" in location_dict_by_start_id[i].group:
                             for k in range(current_missions_completed):
                                 if k < ctx.slot_data["LateMissionsAmount"]:
                                     locs_to_send.add(location_id + mission_start_id + (100 * location_id) + k)
                                     # dungeon_missions_dict[location_name] += 1
-                                    # location.id + mission_start_id + (100 * i) + j
+                            for m in range(current_outlaws_completed):
+                                if m < ctx.slot_data["LateOutlawsAmount"]:
+                                    locs_to_send.add(location_id + mission_start_id + 50 + (100 * location_id) + m)
+                                    # dungeon_outlaws_dict[location_name] += 1
 
                 scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xDF
                 await bizhawk.write(
@@ -1090,40 +1097,6 @@ class EoSClient(BizHawkClient):
                         ),
                     ],
                 )
-                await asyncio.sleep(0.1)
-            elif ((scenario_talk_bitfield_248_list >> 4) & 1) == 1:  # if outlaw mission
-                # read dungeon enter index
-                mission_status_read = await bizhawk.read(
-                    ctx.bizhawk_ctx, [(MISSION_STATUS_OFFSET, 384, self.ram_mem_domain)]
-                )
-                mission_status = array.array("i", list(mission_status_read[0]))
-                # checking every dungeon
-                for i in range(192):
-                    # check to make sure it's the dungeon start not a random place in the dungeon
-                    if i not in location_dict_by_start_id:
-                        continue
-                    # Make sure the dungeon we are checking has missions
-                    if "Mission" in location_dict_by_start_id[i].group:
-                        # location_name = location_dict_by_start_id[i].name # unused
-                        location_id = location_dict_by_start_id[i].id
-                        # grab the current status of the dungeon outlaws
-                        # dungeons_complete = dungeon_outlaws_dict[location_name]
-                        # grab from rom how many missions are complete for the specified dungeon
-                        current_missions_completed = mission_status[2 * i + 1]
-
-                        if "Early" in location_dict_by_start_id[i].group:
-                            for k in range(current_missions_completed):
-                                if k < ctx.slot_data["EarlyOutlawsAmount"]:
-                                    locs_to_send.add(location_id + mission_start_id + 50 + (100 * location_id) + k)
-                                    # dungeon_outlaws_dict[location_name] += 1
-                                    # location.id + mission_start_id + (100 * i) + j`
-                        elif "Late" in location_dict_by_start_id[i].group:
-                            for k in range(current_missions_completed):
-                                if k < ctx.slot_data["LateOutlawsAmount"]:
-                                    locs_to_send.add(location_id + mission_start_id + 50 + (100 * location_id) + k)
-                                    # dungeon_outlaws_dict[location_name] += 1
-                                    # location.id + mission_start_id + (100 * i) + j
-
                 scenario_talk_bitfield_248_list = scenario_talk_bitfield_248_list & 0xEF
                 await bizhawk.write(
                     ctx.bizhawk_ctx,
