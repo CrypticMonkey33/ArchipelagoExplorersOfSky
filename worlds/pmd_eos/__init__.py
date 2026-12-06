@@ -740,8 +740,8 @@ class EOSWorld(World):
                 updated_conditional_filler.append("Progressive Evolution")
                 updated_conditional_filler.append("Progressive Evolution")
             else:
-                useful_rea_items.append("Progressive Evolution")
-                useful_rea_items.append("Progressive Evolution")
+                required_rea_items.append("Progressive Evolution")
+                required_rea_items.append("Progressive Evolution")
 
         else:
             useful_rea_items.append("Recruitment")
@@ -761,7 +761,7 @@ class EOSWorld(World):
             # continue
             if item_name in item_frequencies:
                 freq = item_frequencies.get(item_name, 1)
-                if item_name == "Progressive Evolution":
+                if item_name == "Progressive Evolution" and "Progressive Evolution" in updated_conditional_filler:
                     for _ in range(self.precollected_from_pool.count("Progressive Evolution")):
                         try:
                             updated_conditional_filler.remove("Progressive Evolution")
