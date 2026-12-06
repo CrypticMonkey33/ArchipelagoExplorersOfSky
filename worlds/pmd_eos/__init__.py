@@ -10,7 +10,7 @@ from BaseClasses import ItemClassification, Location, LocationProgressType, Regi
 from worlds.AutoWorld import WebWorld, World
 from worlds.generic.Rules import set_rule
 
-from .client import game_version
+from .client import GAME_VERSION
 from .items import (
     EOSItem,
     conditional_filler_useful_items,
@@ -587,7 +587,7 @@ class EOSWorld(World):
     def fill_slot_data(self) -> dict[str, Any]:
         return {
             "Goal": self.options.goal.value,
-            "ServerVersion": game_version,
+            "ServerVersion": GAME_VERSION,
             "BagOnStart": self.options.bag_on_start.value,
             "Recruitment": self.options.recruit.value,
             "TeamFormation": self.options.team_form.value,

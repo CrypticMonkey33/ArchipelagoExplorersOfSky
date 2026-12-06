@@ -4,7 +4,7 @@ import logging
 import re
 import time
 from random import Random
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Final
 
 import worlds._bizhawk as bizhawk
 from BaseClasses import ItemClassification
@@ -18,7 +18,46 @@ from .locations import location_dict_by_start_id, location_dict_by_id, rea_start
 if TYPE_CHECKING:
     from worlds._bizhawk.context import BizHawkClientContext
 
-game_version = "v0.3.3.6"
+GAME_VERSION = "v0.3.3.6"
+SCRIPT_VARS_VALUES_ADDR: Final = 0x2AB9EC  # 0x0202AB9EC
+OPEN_LIST_TOTAL_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x197  # $DUNGEON_OPEN_LIST
+CONQUEST_LIST_TOTAL_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x1F7  # $DUNGEON_CONQUEST_LIST
+SCENARIO_BALANCE_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0xB0  # $SCENARIO_BALANCE_FLAG
+PERFORMANCE_PROGRESS_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x18F  # $PERFORMANCE_PROGRESS_LIST
+SCENARIO_SUBX_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0xC0  # $SCENARIO_SUB1
+RECEIVED_ITEMS_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0xD1  # $CRYSTAL_COLOR_02
+SCENARIO_MAIN_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0xBC  # $SCENARIO_MAIN
+SCENARIO_MAIN_BITFIELD_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x11C  # $SCENARIO_MAIN_BIT_FLAG
+SPECIAL_EPISODE_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x18C  # $SPECIAL_EPISODE_OPEN
+ITEM_BACKUP_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x90  # $ITEM_BACKUP
+DUNGEON_ENTER_INDEX_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x66  # $DUNGEON_ENTER_INDEX
+SCENARIO_TALK_BITFIELD_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x12C  # $SCENARIO_TALK_BIT_FLAG
+EVENT_LOCAL_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x8C  # $EVENT_LCOAL
+RECYCLE_AMOUNT_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x2C  # $RECYCLE_COUNT
+PELIPPER_RECEIVED_COUNTER_OFFSET: Final = SCRIPT_VARS_VALUES_ADDR + 0x4  # $CONDITION
+BANK_GOLD_OFFSET: Final = 0x2A5504  # await (self.load_script_variable_raw(0x3D, ctx))
+PLAYER_GOlD_OFFSET: Final = 0x2A54F8
+CUSTOM_SAVE_AREA_OFFSET: Final = 0x3B0000
+MISSION_STATUS_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x4
+RELIC_SHARDS_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x184
+INSTRUMENTS_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x185
+DEATHLINK_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x186
+LEGENDARIES_IN_ROM_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x2BF
+DEATHLINK_RECEIVER_OFFSET: Final = DEATHLINK_OFFSET  # reciever bool
+DEATHLINK_SENDER_OFFSET: Final = DEATHLINK_OFFSET + 0x1  # sender bool
+DEATHLINK_SKY_DEATH_MESSAGE_OFFSET: Final = DEATHLINK_OFFSET + 0x2  # sky death message
+DEATHLINK_ALLY_DEATH_MESSAGE_OFFSET: Final = DEATHLINK_OFFSET + 0x2 + 128  # ally death message
+DEATHLINK_ALLY_NAME_OFFSET: Final = DEATHLINK_OFFSET + 0x2 + 256  # ally death name
+HINTABLE_ITEMS_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x29A
+MAIN_GAME_UNLOCKED_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x2BB
+SPINDA_DRINK_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x2B9
+BAG_UPGRADE_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x2BC
+# dimensional_scream_info_offset = custom_save_area_offset + 0x2A8
+DUNGEON_TRAPS_BITFIELD_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x2B8
+SKY_PEAKS_OFFSET: Final = CUSTOM_SAVE_AREA_OFFSET + 0x2BE
+TRANS_TABLE = {"[": "", "]": "", "~": "", "\\": ""}
+TRANS_TABLE = str.maketrans(TRANS_TABLE)
+TRANS_TABLE.update({0: 32})
 
 
 def count_from_list(ctx: "BizHawkClientContext", item_name: str, item_group: str = "") -> int:
@@ -67,7 +106,7 @@ class EoSClient(BizHawkClient):
     legendary_ptr = 0
     hint_loc: list = []
     hints_hinted: list[int] = []
-    client_version = game_version
+    client_version = GAME_VERSION
     hint_issue = False
     last_prog_recruit = 0
     last_prog_evolution = 0
@@ -223,46 +262,7 @@ class EoSClient(BizHawkClient):
                 )
                 self.seed_verify = True
 
-            # TODO: Refactor this so these are all finals
-            script_vars_values_addr = 0x2AB9EC  # 0x0202AB9EC
-            open_list_total_offset = script_vars_values_addr + 0x197  # $DUNGEON_OPEN_LIST
-            conquest_list_total_offset = script_vars_values_addr + 0x1F7  # $DUNGEON_CONQUEST_LIST
-            scenario_balance_offset = script_vars_values_addr + 0xB0  # $SCENARIO_BALANCE_FLAG
-            performance_progress_offset = script_vars_values_addr + 0x18F  # $PERFORMANCE_PROGRESS_LIST
-            scenario_subx_offset = script_vars_values_addr + 0xC0  # $SCENARIO_SUB1
-            received_items_offset = script_vars_values_addr + 0xD1  # $CRYSTAL_COLOR_02
-            scenario_main_offset = script_vars_values_addr + 0xBC  # $SCENARIO_MAIN
-            scenario_main_bitfield_offset = script_vars_values_addr + 0x11C  # $SCENARIO_MAIN_BIT_FLAG
-            special_episode_offset = script_vars_values_addr + 0x18C  # $SPECIAL_EPISODE_OPEN
-            item_backup_offset = script_vars_values_addr + 0x90  # $ITEM_BACKUP
-            dungeon_enter_index_offset = script_vars_values_addr + 0x66  # $DUNGEON_ENTER_INDEX
-            scenario_talk_bitfield_offset = script_vars_values_addr + 0x12C  # $SCENARIO_TALK_BIT_FLAG
-            event_local_offset = script_vars_values_addr + 0x8C  # $EVENT_LCOAL
-            recycle_amount_offset = script_vars_values_addr + 0x2C  # $RECYCLE_COUNT
-            pelipper_received_counter_offset = script_vars_values_addr + 0x4  # $CONDITION
-            bank_gold_offset = 0x2A5504  # await (self.load_script_variable_raw(0x3D, ctx))
-            player_gold_offset = 0x2A54F8
-            custom_save_area_offset = 0x3B0000
-            mission_status_offset = custom_save_area_offset + 0x4
-            relic_shards_offset = custom_save_area_offset + 0x184
-            instruments_offset = custom_save_area_offset + 0x185
-            death_link_offset = custom_save_area_offset + 0x186
-            legendaries_in_rom_offset = custom_save_area_offset + 0x2BF
-            death_link_receiver_offset = death_link_offset  # reciever bool
-            death_link_sender_offset = death_link_offset + 0x1  # sender bool
-            death_link_sky_death_message_offset = death_link_offset + 0x2  # sky death message
-            death_link_ally_death_message_offset = death_link_offset + 0x2 + 128  # ally death message
-            death_link_ally_name_offset = death_link_offset + 0x2 + 256  # ally death name
-            hintable_items_offset = custom_save_area_offset + 0x29A
-            main_game_unlocked_offset = custom_save_area_offset + 0x2BB
-            spinda_drink_offset = custom_save_area_offset + 0x2B9
-            bag_upgrade_offset = custom_save_area_offset + 0x2BC
-            # dimensional_scream_info_offset = custom_save_area_offset + 0x2A8
-            dungeon_traps_bitfield_offset = custom_save_area_offset + 0x2B8
-            sky_peaks_offset = custom_save_area_offset + 0x2BE
-            trans_table = {"[": "", "]": "", "~": "", "\\": ""}
-            trans_table = str.maketrans(trans_table)
-            trans_table.update({0: 32})
+
 
             if self.uninitialized:
                 # Initialize Item List and Legendary List
@@ -363,39 +363,39 @@ class EoSClient(BizHawkClient):
             read_state = await bizhawk.read(
                 ctx.bizhawk_ctx,
                 [
-                    (conquest_list_total_offset, 24, self.ram_mem_domain),  # conquest list in Script_Vars_Values
-                    (open_list_total_offset, 24, self.ram_mem_domain),  # open list in Script_Vars_Values
-                    (scenario_balance_offset, 1, self.ram_mem_domain),
-                    (performance_progress_offset, 5, self.ram_mem_domain),
-                    (scenario_subx_offset, 16, self.ram_mem_domain),
-                    (received_items_offset, 2, self.ram_mem_domain),
-                    (scenario_main_offset, 1, self.ram_mem_domain),
-                    (special_episode_offset, 1, self.ram_mem_domain),
-                    (scenario_main_bitfield_offset, 8, self.ram_mem_domain),
-                    (item_backup_offset, 4, self.ram_mem_domain),
-                    (scenario_talk_bitfield_offset + 0x1F, 1, self.ram_mem_domain),
-                    (dungeon_enter_index_offset, 2, self.ram_mem_domain),
-                    (event_local_offset, 1, self.ram_mem_domain),
-                    (death_link_receiver_offset, 1, self.ram_mem_domain),  # reciever bool
-                    (death_link_sender_offset, 1, self.ram_mem_domain),  # sender bool
-                    (death_link_sky_death_message_offset, 128, self.ram_mem_domain),  # sky death message
-                    (death_link_ally_death_message_offset, 128, self.ram_mem_domain),  # ally death message
-                    (death_link_ally_name_offset, 18, self.ram_mem_domain),  # ally death name
-                    (hintable_items_offset, 0x1E, self.ram_mem_domain),
-                    (bank_gold_offset, 4, self.ram_mem_domain),
-                    (player_gold_offset, 4, self.ram_mem_domain),
-                    (relic_shards_offset, 1, self.ram_mem_domain),
-                    (instruments_offset, 1, self.ram_mem_domain),
-                    (main_game_unlocked_offset, 1, self.ram_mem_domain),
-                    (spinda_drink_offset, 2, self.ram_mem_domain),
-                    (scenario_talk_bitfield_offset + 0x1E, 1, self.ram_mem_domain),
-                    (bag_upgrade_offset, 1, self.ram_mem_domain),
-                    (recycle_amount_offset, 4, self.ram_mem_domain),
-                    (pelipper_received_counter_offset, 4, self.ram_mem_domain),
-                    (dungeon_traps_bitfield_offset, 1, self.ram_mem_domain),
-                    (sky_peaks_offset, 1, self.ram_mem_domain),  # Sky Peaks check
+                    (CONQUEST_LIST_TOTAL_OFFSET, 24, self.ram_mem_domain),  # conquest list in Script_Vars_Values
+                    (OPEN_LIST_TOTAL_OFFSET, 24, self.ram_mem_domain),  # open list in Script_Vars_Values
+                    (SCENARIO_BALANCE_OFFSET, 1, self.ram_mem_domain),
+                    (PERFORMANCE_PROGRESS_OFFSET, 5, self.ram_mem_domain),
+                    (SCENARIO_SUBX_OFFSET, 16, self.ram_mem_domain),
+                    (RECEIVED_ITEMS_OFFSET, 2, self.ram_mem_domain),
+                    (SCENARIO_MAIN_OFFSET, 1, self.ram_mem_domain),
+                    (SPECIAL_EPISODE_OFFSET, 1, self.ram_mem_domain),
+                    (SCENARIO_MAIN_BITFIELD_OFFSET, 8, self.ram_mem_domain),
+                    (ITEM_BACKUP_OFFSET, 4, self.ram_mem_domain),
+                    (SCENARIO_TALK_BITFIELD_OFFSET + 0x1F, 1, self.ram_mem_domain),
+                    (DUNGEON_ENTER_INDEX_OFFSET, 2, self.ram_mem_domain),
+                    (EVENT_LOCAL_OFFSET, 1, self.ram_mem_domain),
+                    (DEATHLINK_RECEIVER_OFFSET, 1, self.ram_mem_domain),  # reciever bool
+                    (DEATHLINK_SENDER_OFFSET, 1, self.ram_mem_domain),  # sender bool
+                    (DEATHLINK_SKY_DEATH_MESSAGE_OFFSET, 128, self.ram_mem_domain),  # sky death message
+                    (DEATHLINK_ALLY_DEATH_MESSAGE_OFFSET, 128, self.ram_mem_domain),  # ally death message
+                    (DEATHLINK_ALLY_NAME_OFFSET, 18, self.ram_mem_domain),  # ally death name
+                    (HINTABLE_ITEMS_OFFSET, 0x1E, self.ram_mem_domain),
+                    (BANK_GOLD_OFFSET, 4, self.ram_mem_domain),
+                    (PLAYER_GOlD_OFFSET, 4, self.ram_mem_domain),
+                    (RELIC_SHARDS_OFFSET, 1, self.ram_mem_domain),
+                    (INSTRUMENTS_OFFSET, 1, self.ram_mem_domain),
+                    (MAIN_GAME_UNLOCKED_OFFSET, 1, self.ram_mem_domain),
+                    (SPINDA_DRINK_OFFSET, 2, self.ram_mem_domain),
+                    (SCENARIO_TALK_BITFIELD_OFFSET + 0x1E, 1, self.ram_mem_domain),
+                    (BAG_UPGRADE_OFFSET, 1, self.ram_mem_domain),
+                    (RECYCLE_AMOUNT_OFFSET, 4, self.ram_mem_domain),
+                    (PELIPPER_RECEIVED_COUNTER_OFFSET, 4, self.ram_mem_domain),
+                    (DUNGEON_TRAPS_BITFIELD_OFFSET, 1, self.ram_mem_domain),
+                    (SKY_PEAKS_OFFSET, 1, self.ram_mem_domain),  # Sky Peaks check
                     # (dimensional_scream_info_offset, 0x51, self.ram_mem_domain),
-                    (legendaries_in_rom_offset, 1, self.ram_mem_domain),
+                    (LEGENDARIES_IN_ROM_OFFSET, 1, self.ram_mem_domain),
                 ],
             )
             # make sure we are actually on the start screen before checking items and such
@@ -408,7 +408,7 @@ class EoSClient(BizHawkClient):
                         main_game_unlocked = main_game_unlocked | 0x1
                         await bizhawk.write(
                             ctx.bizhawk_ctx,
-                            [(main_game_unlocked_offset, int.to_bytes(main_game_unlocked), self.ram_mem_domain)],
+                            [(MAIN_GAME_UNLOCKED_OFFSET, int.to_bytes(main_game_unlocked), self.ram_mem_domain)],
                         )
             if int.from_bytes(scenario_main_list) == 0:
                 return
@@ -475,7 +475,7 @@ class EoSClient(BizHawkClient):
                                 await bizhawk.write(
                                     ctx.bizhawk_ctx,
                                     [
-                                        (open_list_total_offset + sig_digit, int.to_bytes(write_byte),
+                                        (OPEN_LIST_TOTAL_OFFSET + sig_digit, int.to_bytes(write_byte),
                                          self.ram_mem_domain),
                                     ],
                                 )
@@ -493,7 +493,7 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (open_list_total_offset + sig_digit, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (OPEN_LIST_TOTAL_OFFSET + sig_digit, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
 
@@ -510,23 +510,23 @@ class EoSClient(BizHawkClient):
                                     ctx.bizhawk_ctx,
                                     [
                                         (
-                                            open_list_total_offset + sig_digit,
+                                            OPEN_LIST_TOTAL_OFFSET + sig_digit,
                                             int.to_bytes(write_byte),
                                             self.ram_mem_domain,
                                         )
                                     ],
                                 )
 
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                         continue
 
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
 
                     await asyncio.sleep(0.1)
 
                 elif item_data.name == "Main Game Unlock":
                     # Main Game unlock trigger happens earlier in the code
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
 
                 elif (
                         ("EarlyDungeons" in item_data.group)
@@ -549,10 +549,10 @@ class EoSClient(BizHawkClient):
                         open_list[sig_digit] = write_byte
                         await bizhawk.write(
                             ctx.bizhawk_ctx,
-                            [(open_list_total_offset + sig_digit, int.to_bytes(write_byte), self.ram_mem_domain)],
+                            [(OPEN_LIST_TOTAL_OFFSET + sig_digit, int.to_bytes(write_byte), self.ram_mem_domain)],
                         )
 
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                     await asyncio.sleep(0.1)
                 elif "Special Dungeons" in item_data.group:
                     item_memory_offset = item_data.memory_offset
@@ -562,9 +562,9 @@ class EoSClient(BizHawkClient):
                         special_episode_bitfield = write_byte
                         await bizhawk.write(
                             ctx.bizhawk_ctx,
-                            [(special_episode_offset, int.to_bytes(write_byte), self.ram_mem_domain)],
+                            [(SPECIAL_EPISODE_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain)],
                         )
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                 elif "Generic" in item_data.group:
                     if item_data.name == "Bag Upgrade":
                         if ((performance_progress_bitfield[0] >> 2) & 1) == 0:
@@ -573,7 +573,7 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
 
@@ -591,7 +591,7 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (bag_upgrade_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (BAG_UPGRADE_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
 
@@ -602,12 +602,12 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
                         else:
                             await self.add_money(
-                                ctx, 500, player_gold_amount, bank_gold_amount, player_gold_offset, bank_gold_offset
+                                ctx, 500, player_gold_amount, bank_gold_amount, PLAYER_GOlD_OFFSET, BANK_GOLD_OFFSET
                             )
                             self.logger.info("But you already own one so instead you get 500 Poké")
 
@@ -618,12 +618,12 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
                         else:
                             await self.add_money(
-                                ctx, 500, player_gold_amount, bank_gold_amount, player_gold_offset, bank_gold_offset
+                                ctx, 500, player_gold_amount, bank_gold_amount, PLAYER_GOlD_OFFSET, BANK_GOLD_OFFSET
                             )
                             self.logger.info("But you already own one so instead you get 500 Poké")
                     elif item_data.name == "Sky Jukebox":
@@ -633,12 +633,12 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
                         else:
                             await self.add_money(
-                                ctx, 500, player_gold_amount, bank_gold_amount, player_gold_offset, bank_gold_offset
+                                ctx, 500, player_gold_amount, bank_gold_amount, PLAYER_GOlD_OFFSET, BANK_GOLD_OFFSET
                             )
                             self.logger.info("But you already own one so instead you get 500 Poké")
 
@@ -649,12 +649,12 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
                         else:
                             await self.add_money(
-                                ctx, 500, player_gold_amount, bank_gold_amount, player_gold_offset, bank_gold_offset
+                                ctx, 500, player_gold_amount, bank_gold_amount, PLAYER_GOlD_OFFSET, BANK_GOLD_OFFSET
                             )
                             self.logger.info("But you already own one so instead you get 500 Poké")
 
@@ -666,8 +666,8 @@ class EoSClient(BizHawkClient):
                         await bizhawk.write(
                             ctx.bizhawk_ctx,
                             [
-                                (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
-                                (performance_progress_offset + 0x2, int.to_bytes(write_byte2), self.ram_mem_domain),
+                                (PERFORMANCE_PROGRESS_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain),
+                                (PERFORMANCE_PROGRESS_OFFSET + 0x2, int.to_bytes(write_byte2), self.ram_mem_domain),
                             ],
                         )
 
@@ -678,12 +678,12 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
                         else:
                             await self.add_money(
-                                ctx, 500, player_gold_amount, bank_gold_amount, player_gold_offset, bank_gold_offset
+                                ctx, 500, player_gold_amount, bank_gold_amount, PLAYER_GOlD_OFFSET, BANK_GOLD_OFFSET
                             )
                             self.logger.info("But you already own one so instead you get 500 Poké")
 
@@ -694,16 +694,16 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
                         else:
                             await self.add_money(
-                                ctx, 500, player_gold_amount, bank_gold_amount, player_gold_offset, bank_gold_offset
+                                ctx, 500, player_gold_amount, bank_gold_amount, PLAYER_GOlD_OFFSET, BANK_GOLD_OFFSET
                             )
                             self.logger.info("But you already own one so instead you get 500 Poké")
 
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                 elif "Recruit" in item_data.group:
                     if item_data.name == "Recruitment":
                         write_byte = performance_progress_bitfield[0] | (0x1 << 5)
@@ -711,7 +711,7 @@ class EoSClient(BizHawkClient):
                         await bizhawk.write(
                             ctx.bizhawk_ctx,
                             [
-                                (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                (PERFORMANCE_PROGRESS_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain),
                             ],
                         )
                     elif item_data.name == "Recruitment Sensor":
@@ -720,7 +720,7 @@ class EoSClient(BizHawkClient):
                         await bizhawk.write(
                             ctx.bizhawk_ctx,
                             [
-                                (performance_progress_offset + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
+                                (PERFORMANCE_PROGRESS_OFFSET + 0x3, int.to_bytes(write_byte), self.ram_mem_domain),
                             ],
                         )
                     elif item_data.name == "Progressive Evolution":
@@ -732,7 +732,7 @@ class EoSClient(BizHawkClient):
                                 await bizhawk.write(
                                     ctx.bizhawk_ctx,
                                     [
-                                        (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                        (PERFORMANCE_PROGRESS_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain),
                                     ],
                                 )
                             else:
@@ -741,7 +741,7 @@ class EoSClient(BizHawkClient):
                                 await bizhawk.write(
                                     ctx.bizhawk_ctx,
                                     [
-                                        (performance_progress_offset + 0x1, int.to_bytes(write_byte), self.ram_mem_domain),
+                                        (PERFORMANCE_PROGRESS_OFFSET + 0x1, int.to_bytes(write_byte), self.ram_mem_domain),
                                     ],
                                 )
                         self.last_prog_evolution = prog_evolution
@@ -762,7 +762,7 @@ class EoSClient(BizHawkClient):
                                     await bizhawk.write(
                                         ctx.bizhawk_ctx,
                                         [
-                                            (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                            (PERFORMANCE_PROGRESS_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain),
                                         ],
                                     )
                                 elif prog_recruit == 2:
@@ -795,7 +795,7 @@ class EoSClient(BizHawkClient):
                             ]
                             self.item_box_ptr = received_index + i
 
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                 elif "Money" in item_data.group:
                     if item_data.classification == ItemClassification.trap:
                         player_gold_amount -= item_data.memory_offset
@@ -813,11 +813,11 @@ class EoSClient(BizHawkClient):
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
                         [
-                            (bank_gold_offset, int.to_bytes(bank_gold_amount, 4, "little"), self.ram_mem_domain),
-                            (player_gold_offset, int.to_bytes(player_gold_amount, 4, "little"), self.ram_mem_domain),
+                            (BANK_GOLD_OFFSET, int.to_bytes(bank_gold_amount, 4, "little"), self.ram_mem_domain),
+                            (PLAYER_GOlD_OFFSET, int.to_bytes(player_gold_amount, 4, "little"), self.ram_mem_domain),
                         ],
                     )
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                 elif "Recycles" in item_data.group:
                     recycle_increment = item_data.memory_offset
                     recycle_amount += recycle_increment
@@ -826,18 +826,18 @@ class EoSClient(BizHawkClient):
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
                         [
-                            (recycle_amount_offset, int.to_bytes(recycle_amount, 4, "little"), self.ram_mem_domain),
+                            (RECYCLE_AMOUNT_OFFSET, int.to_bytes(recycle_amount, 4, "little"), self.ram_mem_domain),
                         ],
                     )
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                 elif "Rank" in item_data.group:
                     if item_data.name == "Secret Rank":
                         write_byte = performance_progress_bitfield[2] | (0x1 << 6)
                         await bizhawk.write(
                             ctx.bizhawk_ctx,
-                            [(performance_progress_offset + 0x2, int.to_bytes(write_byte), self.ram_mem_domain)],
+                            [(PERFORMANCE_PROGRESS_OFFSET + 0x2, int.to_bytes(write_byte), self.ram_mem_domain)],
                         )
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                 elif "Macguffin" in item_data.group:
                     if item_data.name == "Relic Fragment Shard":
                         rfs_count = count_from_list(ctx, item_data.name)
@@ -847,7 +847,7 @@ class EoSClient(BizHawkClient):
                         self.logger.info("The Relic Fragment Shard count from AP is " + str(rfs_count))
                         await bizhawk.write(
                             ctx.bizhawk_ctx,
-                            [(relic_shards_offset, int.to_bytes(rfs_count), self.ram_mem_domain)],
+                            [(RELIC_SHARDS_OFFSET, int.to_bytes(rfs_count), self.ram_mem_domain)],
                         )
                         await asyncio.sleep(0.1)
 
@@ -863,7 +863,7 @@ class EoSClient(BizHawkClient):
                                     ctx.bizhawk_ctx,
                                     [
                                         (
-                                            open_list_total_offset + sig_digit,
+                                            OPEN_LIST_TOTAL_OFFSET + sig_digit,
                                             int.to_bytes(write_byte),
                                             self.ram_mem_domain,
                                         )
@@ -872,10 +872,10 @@ class EoSClient(BizHawkClient):
 
                             await asyncio.sleep(0.1)
 
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                 elif "Item" in item_data.group:
                     if received_index + i <= self.item_box_ptr:
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                         continue
                     else:
                         self.item_boxes_collected += [
@@ -897,16 +897,16 @@ class EoSClient(BizHawkClient):
                             self.instruments_collected = instrument_count
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
-                                [(instruments_offset, int.to_bytes(instrument_count), self.ram_mem_domain)],
+                                [(INSTRUMENTS_OFFSET, int.to_bytes(instrument_count), self.ram_mem_domain)],
                             )
                             self.logger.info("The Instrument count from AP is " + str(instrument_count))
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                 elif "Legendary" in item_data.group:
                     if received_index + i > self.legendary_ptr:
                         self.legendaries_recruited += [
                             {"name": item_data.name, "id": item_data.id, "memory_offset": item_data.memory_offset}
                         ]
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
 
                 elif "Aegis" in item_data.group:
                     if ctx.slot_data["CursedAegisCave"] == 0:
@@ -921,8 +921,8 @@ class EoSClient(BizHawkClient):
                                 await bizhawk.write(
                                     ctx.bizhawk_ctx,
                                     [
-                                        (scenario_main_bitfield_offset + 0x5, int.to_bytes(write_byte),
-                                            self.ram_mem_domain),
+                                        (SCENARIO_MAIN_BITFIELD_OFFSET + 0x5, int.to_bytes(write_byte),
+                                         self.ram_mem_domain),
                                     ],
                                 )
                         self.last_aegis_opened = aegis_count
@@ -934,12 +934,12 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (scenario_main_bitfield_offset + 0x5, int.to_bytes(write_byte),
-                                        self.ram_mem_domain),
+                                    (SCENARIO_MAIN_BITFIELD_OFFSET + 0x5, int.to_bytes(write_byte),
+                                     self.ram_mem_domain),
                                 ],
                             )
 
-                    await self.update_received_items(ctx, received_items_offset, received_index, i)
+                    await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
 
                 elif "Trap" in item_data.group:
                     if item_data.name in ["Inspiration Strikes!", "Inspiration Strikes!!"]:
@@ -949,10 +949,10 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                     elif item_data.name == "Get Unowned!":
                         if ((performance_progress_bitfield[4] >> 1) & 1) == 0:
                             write_byte = performance_progress_bitfield[4] | (0x1 << 1)
@@ -960,10 +960,10 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                     elif item_data.name == "Nap Time!":
                         if ((scenario_main_bitfield_list[0] >> 3) & 1) == 0:
                             write_byte = scenario_main_bitfield_list[0] | (0x1 << 3)
@@ -971,10 +971,10 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (scenario_main_bitfield_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (SCENARIO_MAIN_BITFIELD_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                     elif item_data.name == "Sentry Duty!":  # 34
                         if ((performance_progress_bitfield[4] >> 2) & 1) == 0:
                             write_byte = performance_progress_bitfield[4] | (0x1 << 2)
@@ -982,10 +982,10 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                     elif item_data.name == "Touch Grass":  # 36
                         if ((performance_progress_bitfield[4] >> 4) & 1) == 0:
                             write_byte = performance_progress_bitfield[4] | (0x1 << 4)
@@ -993,10 +993,10 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
                     elif "DungeonTrap" in item_data.group:
                         if (dungeon_traps_bitfield >> item_data.memory_offset) == 0:
                             write_byte = dungeon_traps_bitfield | (0x1 << item_data.memory_offset)
@@ -1004,10 +1004,10 @@ class EoSClient(BizHawkClient):
                             await bizhawk.write(
                                 ctx.bizhawk_ctx,
                                 [
-                                    (dungeon_traps_bitfield_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                    (DUNGEON_TRAPS_BITFIELD_OFFSET, int.to_bytes(write_byte), self.ram_mem_domain),
                                 ],
                             )
-                        await self.update_received_items(ctx, received_items_offset, received_index, i)
+                        await self.update_received_items(ctx, RECEIVED_ITEMS_OFFSET, received_index, i)
             # Check for set location flags in dungeon list
             for byte_i, byte in enumerate(conquest_list):
                 for j in range(8):
@@ -1053,7 +1053,7 @@ class EoSClient(BizHawkClient):
             if ((scenario_talk_bitfield_248_list >> 5) & 1) == 1:  # if normal mission
                 # read dungeon enter index
                 mission_status_read = await bizhawk.read(
-                    ctx.bizhawk_ctx, [(mission_status_offset, 384, self.ram_mem_domain)]
+                    ctx.bizhawk_ctx, [(MISSION_STATUS_OFFSET, 384, self.ram_mem_domain)]
                 )
                 mission_status = array.array("i", list(mission_status_read[0]))
                 for i in range(192):
@@ -1084,7 +1084,7 @@ class EoSClient(BizHawkClient):
                     ctx.bizhawk_ctx,
                     [
                         (
-                            scenario_talk_bitfield_offset + 0x1F,
+                            SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                             int.to_bytes(scenario_talk_bitfield_248_list),
                             self.ram_mem_domain,
                         ),
@@ -1094,7 +1094,7 @@ class EoSClient(BizHawkClient):
             elif ((scenario_talk_bitfield_248_list >> 4) & 1) == 1:  # if outlaw mission
                 # read dungeon enter index
                 mission_status_read = await bizhawk.read(
-                    ctx.bizhawk_ctx, [(mission_status_offset, 384, self.ram_mem_domain)]
+                    ctx.bizhawk_ctx, [(MISSION_STATUS_OFFSET, 384, self.ram_mem_domain)]
                 )
                 mission_status = array.array("i", list(mission_status_read[0]))
                 # checking every dungeon
@@ -1129,7 +1129,7 @@ class EoSClient(BizHawkClient):
                     ctx.bizhawk_ctx,
                     [
                         (
-                            scenario_talk_bitfield_offset + 0x1F,
+                            SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                             int.to_bytes(scenario_talk_bitfield_248_list),
                             self.ram_mem_domain,
                         ),
@@ -1179,23 +1179,23 @@ class EoSClient(BizHawkClient):
                         await ctx.send_death(f"{ctx.player_names[ctx.slot]}{death_string}")
                     else:
                         await ctx.send_death(f"{ctx.player_names[ctx.slot]}{deathlink_message_from_sky}")
-                await bizhawk.write(ctx.bizhawk_ctx, [(death_link_sender_offset, int.to_bytes(0), self.ram_mem_domain)])
+                await bizhawk.write(ctx.bizhawk_ctx, [(DEATHLINK_SENDER_OFFSET, int.to_bytes(0), self.ram_mem_domain)])
                 await asyncio.sleep(0.1)
             if self.outside_deathlink != 0:
                 write_message = (
-                    str(self.deathlink_message).translate(trans_table).split(chr(0))[0].encode("cp1252")[0:128]
+                    str(self.deathlink_message).translate(TRANS_TABLE).split(chr(0))[0].encode("cp1252")[0:128]
                 )
                 write_message2 = (
-                    f"[CS:N]{str(self.deathlink_sender).translate(trans_table).split(chr(0))[0][0:18]}[CR]".encode(
+                    f"[CS:N]{str(self.deathlink_sender).translate(TRANS_TABLE).split(chr(0))[0][0:18]}[CR]".encode(
                         "cp1252"
                     )
                 )
                 await bizhawk.write(
                     ctx.bizhawk_ctx,
                     [
-                        (death_link_ally_death_message_offset, write_message, self.ram_mem_domain),
-                        (death_link_ally_name_offset, write_message2, self.ram_mem_domain),
-                        (death_link_receiver_offset, int.to_bytes(1), self.ram_mem_domain),
+                        (DEATHLINK_ALLY_DEATH_MESSAGE_OFFSET, write_message, self.ram_mem_domain),
+                        (DEATHLINK_ALLY_NAME_OFFSET, write_message2, self.ram_mem_domain),
+                        (DEATHLINK_RECEIVER_OFFSET, int.to_bytes(1), self.ram_mem_domain),
                     ],
                 )
                 self.outside_deathlink -= 1
@@ -1210,7 +1210,7 @@ class EoSClient(BizHawkClient):
                     write_byte = open_list[sig_digit] | (1 << non_sig_digit)
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
-                        [(open_list_total_offset + sig_digit, int.to_bytes(write_byte), self.ram_mem_domain)],
+                        [(OPEN_LIST_TOTAL_OFFSET + sig_digit, int.to_bytes(write_byte), self.ram_mem_domain)],
                     )
                     await asyncio.sleep(0.1)
 
@@ -1239,11 +1239,11 @@ class EoSClient(BizHawkClient):
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
                         [
-                            (item_backup_offset, [0, 0], self.ram_mem_domain),
-                            (item_backup_offset + 0x2, [0, 0], self.ram_mem_domain),
-                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET, [0, 0], self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET + 0x2, [0, 0], self.ram_mem_domain),
+                            (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                             (
-                                scenario_talk_bitfield_offset + 0x1F,
+                                SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                                 int.to_bytes(scenario_talk_bitfield_248_list),
                                 self.ram_mem_domain,
                             ),
@@ -1261,15 +1261,15 @@ class EoSClient(BizHawkClient):
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
                         [
-                            (item_backup_offset, write_byte2, self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET, write_byte2, self.ram_mem_domain),
                             (
-                                item_backup_offset + 0x2,
+                                ITEM_BACKUP_OFFSET + 0x2,
                                 int.to_bytes(0, byteorder="little", length=2),
                                 self.ram_mem_domain,
                             ),
-                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                             (
-                                scenario_talk_bitfield_offset + 0x1F,
+                                SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                                 int.to_bytes(scenario_talk_bitfield_248_list),
                                 self.ram_mem_domain,
                             ),
@@ -1284,15 +1284,15 @@ class EoSClient(BizHawkClient):
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
                         [
-                            (item_backup_offset, write_byte2, self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET, write_byte2, self.ram_mem_domain),
                             (
-                                item_backup_offset + 0x2,
+                                ITEM_BACKUP_OFFSET + 0x2,
                                 int.to_bytes(5, byteorder="little", length=2),
                                 self.ram_mem_domain,
                             ),
-                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                             (
-                                scenario_talk_bitfield_offset + 0x1F,
+                                SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                                 int.to_bytes(scenario_talk_bitfield_248_list),
                                 self.ram_mem_domain,
                             ),
@@ -1313,19 +1313,19 @@ class EoSClient(BizHawkClient):
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
                         [
-                            (item_backup_offset, write_byte2, self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET, write_byte2, self.ram_mem_domain),
                             (
-                                item_backup_offset + 0x2,
+                                ITEM_BACKUP_OFFSET + 0x2,
                                 int.to_bytes(0, byteorder="little", length=2),
                                 self.ram_mem_domain,
                             ),
-                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                             (
-                                scenario_talk_bitfield_offset + 0x1F,
+                                SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                                 int.to_bytes(scenario_talk_bitfield_248_list),
                                 self.ram_mem_domain,
                             ),
-                            (instruments_offset, int.to_bytes(instrument_count), self.ram_mem_domain),
+                            (INSTRUMENTS_OFFSET, int.to_bytes(instrument_count), self.ram_mem_domain),
                         ],
                     )
                     await asyncio.sleep(0.1)
@@ -1341,11 +1341,11 @@ class EoSClient(BizHawkClient):
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
                         [
-                            (item_backup_offset, write_byte2, self.ram_mem_domain),
-                            (item_backup_offset + 0x2, write_byte3, self.ram_mem_domain),
-                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET, write_byte2, self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET + 0x2, write_byte3, self.ram_mem_domain),
+                            (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                             (
-                                scenario_talk_bitfield_offset + 0x1F,
+                                SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                                 int.to_bytes(scenario_talk_bitfield_248_list),
                                 self.ram_mem_domain,
                             ),
@@ -1367,11 +1367,11 @@ class EoSClient(BizHawkClient):
                     await bizhawk.write(
                         ctx.bizhawk_ctx,
                         [
-                            (item_backup_offset, write_byte2, self.ram_mem_domain),
-                            (item_backup_offset + 0x2, write_byte3, self.ram_mem_domain),
-                            (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET, write_byte2, self.ram_mem_domain),
+                            (ITEM_BACKUP_OFFSET + 0x2, write_byte3, self.ram_mem_domain),
+                            (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                             (
-                                scenario_talk_bitfield_offset + 0x1F,
+                                SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                                 int.to_bytes(scenario_talk_bitfield_248_list),
                                 self.ram_mem_domain,
                             ),
@@ -1392,7 +1392,7 @@ class EoSClient(BizHawkClient):
                 await bizhawk.write(
                     ctx.bizhawk_ctx,
                     [
-                        (performance_progress_offset + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
+                        (PERFORMANCE_PROGRESS_OFFSET + 0x4, int.to_bytes(write_byte), self.ram_mem_domain),
                     ],
                 )
                 await asyncio.sleep(0.1)
@@ -1411,13 +1411,13 @@ class EoSClient(BizHawkClient):
                 await bizhawk.write(
                     ctx.bizhawk_ctx,
                     [
-                        (event_local_offset, int.to_bytes(write_byte2), self.ram_mem_domain),
+                        (EVENT_LOCAL_OFFSET, int.to_bytes(write_byte2), self.ram_mem_domain),
                         (
-                            scenario_talk_bitfield_offset + 0x1F,
+                            SCENARIO_TALK_BITFIELD_OFFSET + 0x1F,
                             int.to_bytes(scenario_talk_bitfield_248_list),
                             self.ram_mem_domain,
                         ),
-                        (legendaries_in_rom_offset, int.to_bytes(legendaries_recruited_amount), self.ram_mem_domain),
+                        (LEGENDARIES_IN_ROM_OFFSET, int.to_bytes(legendaries_recruited_amount), self.ram_mem_domain),
                     ],
                 )
                 await asyncio.sleep(0.1)
@@ -1439,7 +1439,7 @@ class EoSClient(BizHawkClient):
                     ctx.bizhawk_ctx,
                     [
                         (
-                            scenario_talk_bitfield_offset + 0x1E,
+                            SCENARIO_TALK_BITFIELD_OFFSET + 0x1E,
                             int.to_bytes(scenario_talk_bitfield_240_list),
                             self.ram_mem_domain,
                         ),
