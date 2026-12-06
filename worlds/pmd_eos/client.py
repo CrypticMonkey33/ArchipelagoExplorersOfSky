@@ -266,21 +266,30 @@ class EoSClient(BizHawkClient):
 
             if self.uninitialized:
                 # Initialize Item List and Legendary List
+                item_list_uninitialized = False
+                legendaries_uninitialized = False
+                prog_recruit_uninitialized = False
+                if not self.item_boxes_collected:
+                    item_list_uninitialized = True
+                if not self.legendaries_recruited:
+                    legendaries_uninitialized = True
+                if self.last_prog_recruit == 0:
+                    prog_recruit_uninitialized = True
                 item_box_ids = [item_table[item_data].id for item_data in item_table_by_groups["Item"]]
                 legendary_ids = [item_table[item_data].id for item_data in item_table_by_groups["Legendary"]]
                 progressive_recruit_count = 0
                 for item in ctx.items_received:
-                    if item.item in item_box_ids:
+                    if item.item in item_box_ids and item_list_uninitialized:
                         item_data = item_table_by_id[item.item]
                         self.item_boxes_collected += [
                             {"name": item_data.name, "id": item.item, "memory_offset": item_data.memory_offset}
                         ]
-                    if item.item in legendary_ids:
+                    if item.item in legendary_ids and legendaries_uninitialized:
                         item_data = item_table_by_id[item.item]
                         self.legendaries_recruited += [
                             {"name": item_data.name, "id": item.item, "memory_offset": item_data.memory_offset}
                         ]
-                    if item.item == item_table["Progressive Recruitment"].id:
+                    if item.item == item_table["Progressive Recruitment"].id and prog_recruit_uninitialized:
                         progressive_recruit_count += 1
                         if progressive_recruit_count == 2:
                             # Second Progressive Recruit is Friend Bow
@@ -318,17 +327,20 @@ class EoSClient(BizHawkClient):
                                  "memory_offset": new_item_data.memory_offset}
                             ]
 
-                self.last_prog_recruit = progressive_recruit_count
-                self.item_box_ptr = len(ctx.items_received)
+                if prog_recruit_uninitialized:
+                    self.last_prog_recruit = progressive_recruit_count
+                if item_list_uninitialized:
+                    self.item_box_ptr = len(ctx.items_received)
 
                 # Initialize hint location list
-                try:
-                    self.hint_loc = ctx.slot_data["HintLocationList"]
-                    self.logger.info("hint locations correctly initialized")
-                except IndexError:
-                    self.logger.info("hint locations not initialized. Please tell Cryptic if you see this")
-                except TypeError:
-                    self.logger.info("hint locations not initialized. Please tell Cryptic if you see this")
+                if not self.hint_loc:
+                    try:
+                        self.hint_loc = ctx.slot_data["HintLocationList"]
+                        self.logger.info("hint locations correctly initialized")
+                    except IndexError:
+                        self.logger.info("hint locations not initialized. Please tell Cryptic if you see this")
+                    except TypeError:
+                        self.logger.info("hint locations not initialized. Please tell Cryptic if you see this")
 
                 # Initialize general variables:
                 self.required_instruments = ctx.slot_data["RequiredInstruments"]
@@ -734,72 +746,71 @@ class EoSClient(BizHawkClient):
 
                     elif item_data.name == "Progressive Recruitment":
                         prog_recruit_count = count_from_list(ctx, item_data.name)
-                        if prog_recruit_count - self.last_prog_recruit < 1:
-                            continue
-                        # add the progressive recruit items based on the ones we haven't yet added
-                        for j in range(prog_recruit_count - self.last_prog_recruit):
-                            prog_recruit = j + self.last_prog_recruit + 1  # adding 1 to make it 1 indexed
-                            if prog_recruit >= 7:
-                                self.logger.info("Max Recruit reached, not sending any more to rom")
-                            elif prog_recruit == 1:
-                                # First progressive Recruit is the ability to Recruit (Recruitment)
-                                write_byte = performance_progress_bitfield[0] | (0x1 << 5)
-                                performance_progress_bitfield[0] = write_byte
-                                await bizhawk.write(
-                                    ctx.bizhawk_ctx,
-                                    [
-                                        (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
-                                    ],
-                                )
-                            elif prog_recruit == 2:
-                                # Second Progressive Recruit is Friend Bow
-                                new_item_data = item_table["Friend Bow"]
-                                self.item_boxes_collected += [
-                                    {"name": new_item_data.name, "id": new_item_data.id,
-                                     "memory_offset": new_item_data.memory_offset}
-                                ]
-                                self.item_box_ptr = received_index + i
-                            elif prog_recruit == 3:
-                                # Third Progressive Recruit is Amber Tear
-                                new_item_data = item_table["Amber Tear"]
-                                self.item_boxes_collected += [
-                                    {"name": new_item_data.name, "id": new_item_data.id,
-                                     "memory_offset": new_item_data.memory_offset}
-                                ]
-                                self.item_box_ptr = received_index + i
-                            elif prog_recruit == 4:
-                                # Fourth Progressive Recruit is Golden Mask
-                                new_item_data = item_table["Golden Mask"]
-                                self.item_boxes_collected += [
-                                    {"name": new_item_data.name, "id": new_item_data.id,
-                                     "memory_offset": new_item_data.memory_offset}
-                                ]
-                                self.item_box_ptr = received_index + i
-                            elif prog_recruit == 5:
-                                # Fifth Progressive Recruit is Mystery Part
-                                new_item_data = item_table["Mystery Part"]
-                                self.item_boxes_collected += [
-                                    {"name": new_item_data.name, "id": new_item_data.id,
-                                     "memory_offset": new_item_data.memory_offset}
-                                ]
-                                self.item_box_ptr = received_index + i
-                            elif prog_recruit == 6:
-                                # Sixth Progressive Recruit is Secret Slab
-                                new_item_data = item_table["Secret Slab"]
-                                self.item_boxes_collected += [
-                                    {"name": new_item_data.name, "id": new_item_data.id,
-                                     "memory_offset": new_item_data.memory_offset}
-                                ]
-                                self.item_box_ptr = received_index + i
+                        if prog_recruit_count - self.last_prog_recruit >= 1:
+                            # add the progressive recruit items based on the ones we haven't yet added
+                            for j in range(prog_recruit_count - self.last_prog_recruit):
+                                prog_recruit = j + self.last_prog_recruit + 1  # adding 1 to make it 1 indexed
+                                if prog_recruit >= 7:
+                                    self.logger.info("Max Recruit reached, not sending any more to rom")
+                                elif prog_recruit == 1:
+                                    # First progressive Recruit is the ability to Recruit (Recruitment)
+                                    write_byte = performance_progress_bitfield[0] | (0x1 << 5)
+                                    performance_progress_bitfield[0] = write_byte
+                                    await bizhawk.write(
+                                        ctx.bizhawk_ctx,
+                                        [
+                                            (performance_progress_offset, int.to_bytes(write_byte), self.ram_mem_domain),
+                                        ],
+                                    )
+                                elif prog_recruit == 2:
+                                    # Second Progressive Recruit is Friend Bow
+                                    new_item_data = item_table["Friend Bow"]
+                                    self.item_boxes_collected += [
+                                        {"name": new_item_data.name, "id": new_item_data.id,
+                                         "memory_offset": new_item_data.memory_offset}
+                                    ]
+                                    self.item_box_ptr = received_index + i
+                                elif prog_recruit == 3:
+                                    # Third Progressive Recruit is Amber Tear
+                                    new_item_data = item_table["Amber Tear"]
+                                    self.item_boxes_collected += [
+                                        {"name": new_item_data.name, "id": new_item_data.id,
+                                         "memory_offset": new_item_data.memory_offset}
+                                    ]
+                                    self.item_box_ptr = received_index + i
+                                elif prog_recruit == 4:
+                                    # Fourth Progressive Recruit is Golden Mask
+                                    new_item_data = item_table["Golden Mask"]
+                                    self.item_boxes_collected += [
+                                        {"name": new_item_data.name, "id": new_item_data.id,
+                                         "memory_offset": new_item_data.memory_offset}
+                                    ]
+                                    self.item_box_ptr = received_index + i
+                                elif prog_recruit == 5:
+                                    # Fifth Progressive Recruit is Mystery Part
+                                    new_item_data = item_table["Mystery Part"]
+                                    self.item_boxes_collected += [
+                                        {"name": new_item_data.name, "id": new_item_data.id,
+                                         "memory_offset": new_item_data.memory_offset}
+                                    ]
+                                    self.item_box_ptr = received_index + i
+                                elif prog_recruit == 6:
+                                    # Sixth Progressive Recruit is Secret Slab
+                                    new_item_data = item_table["Secret Slab"]
+                                    self.item_boxes_collected += [
+                                        {"name": new_item_data.name, "id": new_item_data.id,
+                                         "memory_offset": new_item_data.memory_offset}
+                                    ]
+                                    self.item_box_ptr = received_index + i
 
-                        self.last_prog_recruit = prog_recruit_count
+                            self.last_prog_recruit = prog_recruit_count
 
                     else:
-                        self.item_boxes_collected += [
-                            {"name": item_data.name, "id": item_data.id, "memory_offset": item_data.memory_offset}
-                        ]
-                        self.item_box_ptr = received_index + i
-                        await asyncio.sleep(0.1)
+                        if received_index + i > self.item_box_ptr:
+                            self.item_boxes_collected += [
+                                {"name": item_data.name, "id": item_data.id, "memory_offset": item_data.memory_offset}
+                            ]
+                            self.item_box_ptr = received_index + i
 
                     await self.update_received_items(ctx, received_items_offset, received_index, i)
                 elif "Money" in item_data.group:
