@@ -607,7 +607,7 @@ option_name_to_value_dict = {
             "TrapPercentage": "trap_percent",
             "LongLocations": "long_location",
             "CursedAegisCave": "cursed_aegis_cave",
-            "DrinkEvents": "drink_events",
+            "SpindaDrinkEvents": "drink_events",
             "SpindaDrinks": "spinda_drinks",
             "ExcludeSpecial": "exclude_special",
             "AllowMissionsEarly": "early_mission_floors",

@@ -619,7 +619,7 @@ class EOSWorld(World):
             "TrapPercentage": self.options.trap_percent.value,
             "LongLocations": self.options.long_location.value,
             "CursedAegisCave": self.options.cursed_aegis_cave.value,
-            "DrinkEvents": self.options.drink_events.value,
+            "SpindaDrinkEvents": self.options.drink_events.value,
             "SpindaDrinks": self.options.spinda_drinks.value,
             "ExcludeSpecial": self.options.exclude_special.value,
             "AllowMissionsEarly": self.options.early_mission_floors.value,
